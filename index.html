@@ -1,0 +1,1712 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163c35">
+  <title>FoncierPro — Gestion foncière partagée</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172b27;
+      --muted: #6b7d77;
+      --line: #e3eae6;
+      --paper: #fff;
+      --canvas: #f4f7f5;
+      --green: #1c5549;
+      --green-dark: #163c35;
+      --green-soft: #e8f2ee;
+      --gold: #ba8b3a;
+      --gold-soft: #fbf3e5;
+      --red: #b44e4e;
+      --red-soft: #faeded;
+      --blue: #457a8c;
+      --shadow: 0 8px 24px rgba(24, 54, 45, .06);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-size: 14px; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 244px minmax(0, 1fr); }
+    aside { background: var(--green-dark); color: #edf5f1; padding: 26px 16px; display: flex; flex-direction: column; }
+    .brand { display: flex; gap: 12px; align-items: center; padding: 0 10px 28px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: #173d35; background: #d3b06e; font-weight: 800; font-size: 17px; }
+    .brand-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; background: #fff; padding: 3px; }
+    .brand-logo-preview { width: 68px; height: 68px; object-fit: contain; background: #f7faf8; border: 1px solid var(--line); border-radius: 10px; padding: 5px; }
+    .print-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .print-brand img { max-width: 100px; max-height: 58px; object-fit: contain; }
+    .print-brand strong { font-size: 16px; }
+    .brand strong { display: block; letter-spacing: .02em; font-size: 16px; }
+    .brand small { color: #b1c8bf; display: block; margin-top: 3px; font-size: 11px; }
+    .nav-label { color: #8da89d; text-transform: uppercase; font-size: 10px; letter-spacing: .13em; margin: 10px 12px; }
+    .nav { display: grid; gap: 5px; }
+    .nav button { border: 0; color: #ccdbd5; background: transparent; text-align: left; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 9px; font-weight: 550; }
+    .nav button:hover, .nav button.active { color: #fff; background: rgba(255,255,255,.12); }
+    .nav-icon { width: 19px; text-align: center; font-size: 16px; }
+    .side-note { margin-top: auto; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); padding: 13px; border-radius: 10px; color: #c8d9d2; font-size: 11px; line-height: 1.55; }
+    .side-note strong { display: block; color: #f1d293; margin-bottom: 4px; }
+    main { min-width: 0; }
+    .topbar { height: 72px; background: rgba(255,255,255,.88); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 5; backdrop-filter: blur(12px); }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .crumb strong { color: var(--ink); font-size: 14px; margin-left: 8px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .local-pill { border: 1px solid #d7e5de; background: #f4faf6; color: #376354; border-radius: 99px; padding: 7px 11px; font-size: 11px; font-weight: 650; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #e7efe9; color: var(--green); font-weight: 700; }
+    .content { padding: 28px 32px 48px; max-width: 1500px; margin: auto; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .eyebrow { color: var(--gold); font-size: 10px; text-transform: uppercase; letter-spacing: .14em; font-weight: 750; margin-bottom: 8px; }
+    h1 { font-size: clamp(24px, 3vw, 30px); letter-spacing: -.04em; margin: 0; font-weight: 690; }
+    .page-head p { margin: 7px 0 0; color: var(--muted); }
+    .button { border: 1px solid var(--line); color: var(--ink); background: white; border-radius: 8px; padding: 9px 13px; font-weight: 620; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .button:hover { border-color: #b8c9c0; background: #fbfdfb; }
+    .button.primary { color: white; background: var(--green); border-color: var(--green); }
+    .button.primary:hover { background: var(--green-dark); }
+    .button.quiet { background: var(--green-soft); border-color: transparent; color: var(--green); }
+    .button.danger { background: var(--red-soft); color: var(--red); border-color: transparent; }
+    .button.small { padding: 6px 9px; font-size: 12px; }
+    .button.icon { width: 34px; height: 34px; padding: 0; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .metric, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    .metric { padding: 17px 18px; }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+    .metric-icon { height: 31px; width: 31px; display: grid; place-items: center; border-radius: 9px; background: var(--green-soft); color: var(--green); font-size: 15px; }
+    .metric-value { font-size: 25px; font-weight: 720; letter-spacing: -.04em; margin-top: 12px; }
+    .metric-foot { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .grid-main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, .85fr); gap: 16px; align-items: start; }
+    .panel { padding: 18px; margin-bottom: 16px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .panel-head h2 { font-size: 15px; letter-spacing: -.02em; margin: 0; }
+    .panel-head p { margin: 5px 0 0; font-size: 11px; color: var(--muted); }
+    .text-link { border: 0; background: transparent; color: var(--green); font-weight: 650; font-size: 12px; padding: 5px; }
+    .table-wrap { overflow: auto; }
+    table { border-collapse: collapse; width: 100%; white-space: nowrap; }
+    th { color: var(--muted); text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; padding: 10px 9px; border-bottom: 1px solid var(--line); }
+    td { padding: 12px 9px; border-bottom: 1px solid #edf1ee; font-size: 12px; vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    .lot-title { font-weight: 680; color: var(--ink); }
+    .sub { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; padding: 5px 8px; font-size: 10px; font-weight: 700; background: #edf1ee; color: #586860; }
+    .badge.available { background: #e8f3ed; color: #357257; }
+    .badge.reserved { background: var(--gold-soft); color: #96702f; }
+    .badge.sold { background: #eaf0f6; color: #526d83; }
+    .badge.late { background: var(--red-soft); color: var(--red); }
+    .progress { height: 5px; background: #edf1ee; border-radius: 9px; overflow: hidden; min-width: 70px; }
+    .progress span { display: block; height: 100%; background: #6d9b83; border-radius: inherit; }
+    .empty { color: var(--muted); text-align: center; padding: 28px 12px; font-size: 12px; }
+    .empty strong { display: block; color: var(--ink); margin-bottom: 5px; font-size: 13px; }
+    .alert-list { display: grid; gap: 9px; }
+    .alert-item { border: 1px solid #f1dddd; background: #fffafa; border-radius: 9px; padding: 11px; display: flex; gap: 9px; align-items: flex-start; }
+    .alert-dot { color: var(--red); font-size: 14px; }
+    .alert-item strong { display: block; font-size: 12px; }
+    .alert-item small { display: block; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+    .toolbar { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin-bottom: 13px; }
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 11px; font-weight: 650; color: #52625b; }
+    .field input, .field select, .field textarea, .toolbar input, .toolbar select { border: 1px solid #dce5df; background: #fff; border-radius: 7px; padding: 9px 10px; color: var(--ink); outline: none; min-width: 0; }
+    .field input:focus, .field select:focus, .field textarea:focus, .toolbar input:focus, .toolbar select:focus { border-color: #75a18b; box-shadow: 0 0 0 3px rgba(76,128,98,.12); }
+    .toolbar input { flex: 1; min-width: 190px; }
+    .toolbar select { min-width: 135px; }
+    .table-panel { padding: 0; overflow: hidden; }
+    .table-panel .table-wrap { padding: 0 12px 10px; }
+    .table-panel .panel-head { padding: 17px 18px 0; }
+    .split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
+    .mini-stat { background: #f7faf8; border: 1px solid var(--line); border-radius: 9px; padding: 12px; }
+    .mini-stat span { display: block; color: var(--muted); font-size: 10px; }
+    .mini-stat strong { display: block; margin-top: 6px; font-size: 17px; }
+    .mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 14px; }
+    .map-board { min-height: 370px; position: relative; overflow: hidden; border: 1px solid #dce7df; border-radius: 10px; background-color: #edf4ef; background-image: linear-gradient(32deg, transparent 48%, rgba(95,135,111,.1) 49%, rgba(95,135,111,.1) 51%, transparent 52%), linear-gradient(120deg, transparent 48%, rgba(95,135,111,.1) 49%, rgba(95,135,111,.1) 51%, transparent 52%), radial-gradient(#d2e0d5 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 18px 18px; }
+    .map-road { position: absolute; height: 24px; background: rgba(255,255,255,.75); border: 1px solid rgba(160,183,166,.35); transform: rotate(-17deg); top: 48%; left: -8%; width: 120%; }
+    .map-road.second { height: 14px; transform: rotate(37deg); top: 42%; opacity: .8; }
+    .map-lot { position: absolute; width: 25px; height: 25px; border: 2px solid white; box-shadow: 0 2px 5px #59736655; border-radius: 50% 50% 50% 2px; transform: rotate(-45deg); display: grid; place-items: center; cursor: pointer; }
+    .map-lot span { transform: rotate(45deg); font-size: 8px; font-weight: 800; color: white; }
+    .map-lot.available { background: #548b69; }
+    .map-lot.reserved { background: #c2974b; }
+    .map-lot.sold { background: #638296; }
+    .map-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; color: var(--muted); font-size: 11px; }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: #548b69; }
+    .legend-dot.reserved { background: #c2974b; } .legend-dot.sold { background: #638296; }
+    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .settings-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+    .settings-card h3 { font-size: 13px; margin: 0 0 6px; }
+    .settings-card p { font-size: 11px; color: var(--muted); line-height: 1.55; margin: 0 0 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field.full { grid-column: 1 / -1; }
+    .field textarea { min-height: 75px; resize: vertical; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(14,31,26,.48); align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(650px, 100%); max-height: min(92vh, 850px); overflow: auto; border-radius: 13px; background: #fff; box-shadow: 0 24px 70px #112c2244; }
+    .modal-head { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+    .modal-body { padding: 20px; }
+    .modal-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+    .notice { background: #f5f8f6; border: 1px solid var(--line); padding: 11px; border-radius: 8px; color: var(--muted); font-size: 11px; line-height: 1.5; margin-bottom: 14px; }
+    .toast { position: fixed; bottom: 22px; right: 22px; background: var(--green-dark); color: white; padding: 12px 16px; border-radius: 9px; box-shadow: var(--shadow); z-index: 50; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; font-size: 12px; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .client-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .client-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+    .client-card h3 { font-size: 14px; margin: 0; }
+    .client-card .client-meta { color: var(--muted); font-size: 11px; margin: 5px 0 12px; }
+    .client-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .client-numbers span { color: var(--muted); font-size: 9px; display: block; }
+    .client-numbers strong { font-size: 11px; display: block; margin-top: 4px; }
+    .notice-bar { display: flex; align-items: flex-start; gap: 9px; background: #fbf4e7; border: 1px solid #f0e1c2; color: #765d2e; padding: 12px 14px; border-radius: 9px; margin-bottom: 17px; font-size: 11px; line-height: 1.5; }
+    .auth-gate { display: none; position: fixed; inset: 0; z-index: 100; background: #f4f7f5; align-items: center; justify-content: center; padding: 18px; }
+    .auth-gate.open { display: flex; }
+    .auth-card { width: min(420px, 100%); background: white; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 55px #163c3522; padding: 28px; }
+    .auth-card .brand { padding: 0 0 22px; color: var(--ink); }
+    .auth-card .brand small { color: var(--muted); }
+    .auth-card h1 { font-size: 23px; margin-bottom: 7px; }
+    .auth-card p { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 0 0 18px; }
+    .auth-card .field { margin: 12px 0; }
+    .auth-card .button { width: 100%; margin-top: 8px; }
+    #print-area { display: none; }
+    @media (max-width: 1080px) { .metrics { grid-template-columns: repeat(2,1fr); } .grid-main { grid-template-columns: 1fr; } .content { padding: 23px 22px 40px; } }
+    @media (max-width: 760px) { .app { display: block; } aside { padding: 11px 12px; } .brand { padding: 3px 6px 12px; } .brand-mark { width: 32px; height: 32px; } .nav-label, .side-note { display: none; } .nav { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 4px; } .nav button { justify-content: center; padding: 9px 4px; font-size: 10px; flex-direction: column; gap: 3px; } .nav-icon { font-size: 15px; } .topbar { height: 57px; padding: 0 15px; position: static; } .content { padding: 19px 14px 32px; } .page-head { align-items: flex-start; flex-direction: column; } .page-head .button { align-self: stretch; } .metrics { gap: 8px; } .metric { padding: 12px; } .metric-value { font-size: 20px; } .split, .settings-grid { grid-template-columns: 1fr; } .client-cards { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } .field.full { grid-column: auto; } }
+    @media (max-width: 760px) { .nav { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+    @media (max-width: 420px) { .nav button { font-size: 9px; } .local-pill { font-size: 9px; padding: 6px 8px; } .metrics { grid-template-columns: repeat(2,1fr); } .mini-grid { grid-template-columns: 1fr; } }
+    @media print { body * { visibility: hidden !important; } #print-area, #print-area * { visibility: visible !important; } #print-area { display: block !important; position: absolute; inset: 0; padding: 24px; color: #111; font-family: Arial, sans-serif; } #print-area h1 { font-size: 22px; margin: 0 0 6px; } #print-area table { width: 100%; margin-top: 18px; white-space: normal; } #print-area th, #print-area td { border: 1px solid #ccc; padding: 8px; font-size: 11px; } #print-area .print-meta { color: #555; font-size: 11px; margin-top: 8px; } }
+  .dom-card{padding:18px;margin-bottom:16px}.dom-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}.dom-head h3{margin:0 0 3px;font-size:18px}.dom-actions{display:flex;gap:6px;flex-wrap:wrap}.dom-stats{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0;font-size:13px}.lot-row{border-top:1px solid rgba(128,128,128,.25);padding:12px 0}.lot-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid rgba(128,128,128,.35);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;background:transparent;color:inherit}.chip.s-d{background:rgba(34,160,90,.18)}.chip.s-r{background:rgba(230,160,20,.22)}.chip.s-v{background:rgba(128,128,128,.25)}
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand"><div class="brand-mark" id="sidebar-brand-mark">F</div><div><strong id="sidebar-company-name">FoncierPro</strong><small>Gestion foncière</small></div></div>
+      <div class="nav-label">Espace de travail</div>
+      <nav class="nav" aria-label="Navigation principale">
+        <button class="active" data-view="dashboard"><span class="nav-icon">◫</span>Tableau de bord</button>
+        <button data-view="domaines"><span class="nav-icon">▣</span>Domaines & lots</button>
+        <button data-view="parcelles"><span class="nav-icon">▦</span>Parcelles</button>
+        <button data-view="paiements"><span class="nav-icon">▤</span>Paiements</button>
+        <button data-view="echeances"><span class="nav-icon">◷</span>Échéances</button>
+        <button data-view="commissions"><span class="nav-icon">％</span>Commissions</button>
+        <button data-view="clients"><span class="nav-icon">♧</span>Clients</button>
+        <button data-view="contributions"><span class="nav-icon">◉</span>Épargne immobilière</button>
+        <button data-view="frais"><span class="nav-icon">₣</span>Frais & prestations</button>
+        <button data-view="formalites"><span class="nav-icon">▤</span>Formalités</button>
+        <button data-view="tresorerie"><span class="nav-icon">▥</span>Trésorerie</button>
+        <button data-view="carte"><span class="nav-icon">⌖</span>Plan des lots</button>
+        <button data-view="reglages"><span class="nav-icon">⚙</span>Réglages</button>
+      </nav>
+      <div class="side-note"><strong id="side-sync-label">Mode local</strong><span id="side-sync-copy">Les données sont conservées dans ce navigateur. Configurez le partage dans Réglages pour les synchroniser entre appareils.</span></div>
+    </aside>
+    <main>
+      <div class="topbar"><div class="crumb"><span id="top-company-name">FoncierPro</span> <strong id="top-title">/ Tableau de bord</strong></div><div class="top-actions"><span class="local-pill" id="sync-status">● Enregistrement local actif</span><span class="avatar" id="user-avatar">A</span><button class="button small" id="profile-password-button" style="display:none" onclick="openPasswordModal()">Mon mot de passe</button><button class="button small" id="logout-button" style="display:none" onclick="logoutCloud()">Déconnexion</button></div></div>
+      <div class="content">
+        <div class="notice-bar" id="sync-notice"><span>ⓘ</span><span id="sync-notice-text"><strong>Mode local.</strong> Les données restent dans ce navigateur. Configurez Supabase dans Réglages pour les partager entre les membres de votre équipe.</span></div>
+
+        <section class="view active" id="view-dashboard">
+          <div class="page-head"><div><div class="eyebrow">Vue d’ensemble</div><h1>Tableau de bord</h1><p>Suivez le stock foncier, les encaissements et les retards.</p></div><button class="button primary" onclick="openParcelModal()">＋ Ajouter une parcelle</button></div>
+          <div class="metrics" id="dashboard-metrics"></div>
+          <div class="grid-main">
+            <div class="panel">
+              <div class="panel-head"><div><h2>Dernières parcelles</h2><p>État du portefeuille foncier</p></div><button class="text-link" onclick="showView('parcelles')">Tout voir →</button></div>
+              <div class="table-wrap"><table><thead><tr><th>Lot</th><th>Site</th><th>Prix</th><th>Payé</th><th>Statut</th></tr></thead><tbody id="dashboard-lots"></tbody></table></div>
+            </div>
+            <div>
+              <div class="panel"><div class="panel-head"><div><h2>À suivre</h2><p>Échéances en retard</p></div><span class="badge late" id="late-count">0</span></div><div id="dashboard-alerts" class="alert-list"></div></div>
+              <div class="panel"><div class="panel-head"><div><h2>Derniers versements</h2><p>Historique récent</p></div><button class="text-link" onclick="showView('paiements')">Journal →</button></div><div id="dashboard-payments"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-domaines">
+          <div class="page-head"><div><div class="eyebrow">Structure foncière</div><h1>Domaines, lots & parcelles</h1><p>Un domaine contient des lots, et chaque lot est divisé en parcelles. Suivez le stock disponible à chaque niveau.</p></div><button class="button primary" onclick="openDomainModal()">＋ Nouveau domaine</button></div>
+          <div id="domaines-list"></div>
+        </section>
+
+        <section class="view" id="view-parcelles">
+          <div class="page-head"><div><div class="eyebrow">Portefeuille foncier</div><h1>Parcelles</h1><p>Ajoutez les lots et suivez leur disponibilité et leur règlement.</p></div><button class="button primary" onclick="openParcelModal()">＋ Ajouter une parcelle</button></div>
+          <div class="toolbar"><input id="parcel-search" type="search" placeholder="Rechercher un lot, un site ou un client…" oninput="renderParcelles()"><select id="parcel-status" onchange="renderParcelles()"><option value="">Tous les statuts</option><option>Disponible</option><option>Réservée</option><option>Vendue</option></select><button class="button small" onclick="printReport('parcelles')">Imprimer le stock / PDF</button></div>
+          <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Lot</th><th>Site</th><th>Surface</th><th>Prix</th><th>Payé / reste</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="parcelles-body"></tbody></table></div></div>
+        </section>
+
+        <section class="view" id="view-paiements">
+          <div class="page-head"><div><div class="eyebrow">Trésorerie</div><h1>Paiements & reçus</h1><p>Chaque versement est conservé dans le journal local.</p></div></div>
+          <div class="toolbar"><input id="payment-search" type="search" placeholder="Rechercher par client, lot ou reçu…" oninput="renderPaiements()"><select id="payment-mode" onchange="renderPaiements()"><option value="">Tous les modes</option><option>Espèces</option><option>Mobile Money</option><option>Virement</option><option>Chèque</option></select><button class="button small" onclick="printReport('paiements')">Imprimer le journal / PDF</button><button class="button small" onclick="exportCSV('paiements')">Exporter CSV</button></div>
+          <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Référence</th><th>Date</th><th>Client</th><th>Parcelle</th><th>Mode</th><th>Montant</th><th>Actions</th></tr></thead><tbody id="paiements-body"></tbody></table></div></div>
+        </section>
+
+        <section class="view" id="view-echeances">
+          <div class="page-head"><div><div class="eyebrow">Recouvrement</div><h1>Échéanciers</h1><p>Visualisez les mensualités prévues, payées et en retard.</p></div><button class="button primary" onclick="openScheduleModal()">＋ Créer un échéancier</button></div>
+          <div class="toolbar"><select id="schedule-status" onchange="renderEcheances()"><option value="">Tous les états</option><option value="EN_RETARD">En retard</option><option value="A_VENIR">À venir</option><option value="PAYEE">Payée</option></select><button class="button small" onclick="renderEcheances()">Actualiser les retards</button><button class="button small" onclick="printReport('echeances')">Imprimer les échéances / PDF</button><button class="button small" onclick="exportCSV('echeances')">Exporter CSV</button></div>
+          <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Échéance</th><th>Client</th><th>Parcelle</th><th>Date limite</th><th>Montant</th><th>État</th><th>Action</th></tr></thead><tbody id="echeances-body"></tbody></table></div></div>
+        </section>
+
+        <section class="view" id="view-commissions">
+          <div class="page-head"><div><div class="eyebrow">Équipe commerciale</div><h1>Commissions</h1><p>Le taux est appliqué à chaque versement enregistré.</p></div><button class="button primary" onclick="openAgentModal()">＋ Ajouter un agent</button></div>
+          <div class="mini-grid" id="commission-summary"></div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>Gestion des agents</h2><p>Ajoutez manuellement vos agents et modifiez leurs coordonnées ou leur taux de commission.</p></div><button class="button primary small" onclick="openAgentModal()">＋ Nouvel agent</button></div>
+            <div id="agents-list" class="client-cards"></div>
+          </div>
+          <div class="toolbar"><select id="commission-agent-filter" onchange="renderCommissions()"><option value="">Tous les agents</option></select><button class="button small" onclick="printReport('commissions')">Imprimer le rapport</button></div>
+          <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Agent</th><th>Parcelle</th><th>Base encaissée</th><th>Taux</th><th>Commission</th><th>Statut</th><th>Action</th></tr></thead><tbody id="commissions-body"></tbody></table></div></div>
+        </section>
+
+        <section class="view" id="view-clients">
+          <div class="page-head"><div><div class="eyebrow">Relation client</div><h1>Clients</h1><p>Situation financière consolidée par acquéreur.</p></div></div>
+          <div class="toolbar"><input id="client-search" type="search" placeholder="Rechercher un nom, téléphone ou lot…" oninput="renderClients()"></div>
+          <div id="clients-list" class="client-cards"></div>
+        </section>
+
+        <section class="view" id="view-carte">
+          <div class="page-head"><div><div class="eyebrow">Visualisation locale</div><h1>Plan des lots</h1><p>Plan schématique basé sur les coordonnées saisies pour les parcelles.</p></div></div>
+          <div class="panel"><div class="map-board" id="map-board"><div class="map-road"></div><div class="map-road second"></div></div><div class="map-legend"><span><i class="legend-dot"></i>Disponible</span><span><i class="legend-dot reserved"></i>Réservée</span><span><i class="legend-dot sold"></i>Vendue</span><span>Le plan est indicatif et n’utilise pas de fond cartographique.</span></div></div>
+        </section>
+
+        <section class="view" id="view-frais">
+          <div class="page-head"><div><div class="eyebrow">Services et coûts annexes</div><h1>Frais & prestations</h1><p>Enregistrez les frais liés à un propriétaire, à un dossier ou à une parcelle. Tous les montants sont en FCFA.</p></div><button class="button primary" onclick="openFeeModal()">＋ Ajouter un frais</button></div>
+          <div class="toolbar"><input id="fee-search" type="search" placeholder="Rechercher un frais, client ou parcelle…" oninput="renderFees()"><select id="fee-status" onchange="renderFees()"><option value="">Tous les statuts</option><option value="À payer">À payer</option><option value="Partiel">Partiellement payé</option><option value="Payé">Payé</option></select><button class="button small" onclick="printReport('frais')">Imprimer / PDF</button></div>
+          <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Catégorie</th><th>Client / propriétaire</th><th>Parcelle</th><th>Montant prévu</th><th>Payé</th><th>Reste</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="fees-body"></tbody></table></div></div>
+        </section>
+        <section class="view" id="view-formalites">
+          <div class="page-head"><div><div class="eyebrow">Dossiers administratifs</div><h1>Formalités</h1><p>Suivez les démarches, les responsables, les pièces et l'avancement des dossiers.</p></div><button class="button primary" onclick="openFormalityModal()">＋ Nouvelle formalité</button></div>
+          <div class="toolbar"><input id="formality-search" type="search" placeholder="Rechercher un dossier, client ou démarche…" oninput="renderFormalites()"><select id="formality-status" onchange="renderFormalites()"><option value="">Tous les états</option><option>À faire</option><option>En cours</option><option>En attente</option><option>Terminé</option><option>Bloqué</option></select></div>
+          <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Dossier</th><th>Client</th><th>Parcelle</th><th>Responsable</th><th>Date</th><th>État</th><th>Actions</th></tr></thead><tbody id="formalities-body"></tbody></table></div></div>
+        </section>
+        <section class="view" id="view-contributions">
+          <div class="page-head"><div><div class="eyebrow">Versements libres ou périodiques</div><h1>Épargne immobilière</h1><p>Gérez les contributions de type tontine, avec ou sans calendrier, sans les confondre avec une vente.</p></div><button class="button primary" onclick="openContributionModal()">＋ Ouvrir un compte</button></div>
+          <div class="toolbar"><input id="contribution-search" type="search" placeholder="Rechercher un contributeur…" oninput="renderContributions()"><button class="button small" onclick="printReport('contributions')">Imprimer / PDF</button></div>
+          <div id="contributions-list" class="client-cards"></div>
+        </section>
+        <section class="view" id="view-tresorerie">
+          <div class="page-head"><div><div class="eyebrow">Pilotage financier</div><h1>Trésorerie</h1><p>Suivez les encaissements, les dépenses et le solde de caisse. Les encaissements provenant de tiers sont identifiés séparément.</p></div><button class="button primary" onclick="openTreasuryMovementModal()">＋ Enregistrer une opération</button></div>
+          <div class="metrics" id="treasury-metrics"></div>
+          <div class="notice" id="treasury-third-party">Les frais collectés pour le compte de prestataires sont suivis séparément des recettes propres.</div>
+          <div class="toolbar"><select id="treasury-type" onchange="renderTresorerie()"><option value="">Toutes les opérations</option><option value="Entrée">Entrées manuelles</option><option value="Sortie">Dépenses</option></select><button class="button small" onclick="printReport('tresorerie')">Imprimer / PDF</button><button class="button small" onclick="exportCSV('tresorerie')">Exporter CSV</button></div>
+          <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Nature</th><th>Catégorie</th><th>Bénéficiaire / tiers</th><th>Mode</th><th>Montant</th><th>Validé par</th></tr></thead><tbody id="treasury-body"></tbody></table></div></div>
+        </section>
+
+        <section class="view" id="view-reglages">
+          <div class="page-head"><div><div class="eyebrow">Configuration</div><h1>Réglages & sauvegarde</h1><p>Gérez les règles locales et les copies de vos données.</p></div></div>
+          <div class="settings-grid">
+            <div class="settings-card"><h3>Identité de la société</h3><p>Le nom et le logo apparaîtront dans l’application, les reçus, les conventions et les rapports imprimés.</p><div class="form-grid"><div class="field full"><label for="company-name">Nom de la société</label><input id="company-name" maxlength="100" placeholder="Ex. Agence Foncière du Littoral"></div><div class="field full"><label for="company-logo-file">Logo (PNG, JPEG ou WebP — 2 Mo maximum)</label><input id="company-logo-file" type="file" accept="image/png,image/jpeg,image/webp" onchange="previewCompanyLogo(event)"></div><div class="field full" style="display:flex;align-items:center;gap:12px"><img id="company-logo-preview" class="brand-logo-preview" alt="Aperçu du logo" hidden><span id="company-logo-empty" class="sub">Aucun logo choisi. Le nom de la société sera affiché seul.</span></div></div><p style="margin-top:12px"><button class="button primary" onclick="saveCompanyIdentity()">Enregistrer l’identité</button> <button class="button" onclick="clearCompanyLogo()">Retirer le logo</button></p></div>
+            <div class="settings-card"><h3>Commissions et pénalités</h3><p>Le taux par défaut s’applique aux nouveaux agents. Les échéanciers reprennent le délai de grâce et la pénalité au moment de leur création.</p><div class="form-grid"><div class="field"><label for="default-commission">Commission par défaut (%)</label><input type="number" id="default-commission" min="0" max="100" step=".1"></div><div class="field"><label for="grace-days">Délai de grâce (jours)</label><input type="number" id="grace-days" min="0" step="1"></div><div class="field"><label for="penalty-rate">Pénalité sur impayé (%)</label><input type="number" id="penalty-rate" min="0" step=".1"></div></div><p style="margin-top:12px"><button class="button primary" onclick="saveSettings()">Enregistrer les réglages</button></p></div>
+            <div class="settings-card"><h3>Synchronisation entre appareils</h3><p>Renseignez les paramètres publics de votre projet Supabase, puis connectez chaque membre avec son compte. L’application conserve aussi une copie locale sur cet appareil.</p><div class="form-grid"><div class="field full"><label for="cloud-url">URL du projet Supabase</label><input id="cloud-url" type="url" placeholder="https://votre-projet.supabase.co"></div><div class="field full"><label for="cloud-key">Clé publique anon / publishable</label><input id="cloud-key" type="password" autocomplete="off" placeholder="Clé publique du projet"></div></div><p style="margin-top:12px"><button class="button primary" onclick="configureCloud()">Enregistrer et se connecter</button> <button class="button" onclick="disconnectCloud()">Désactiver le partage</button></p><p id="cloud-help" style="margin-top:10px">Exécutez le fichier <strong>foncierpro_v7_supabase.sql</strong> dans Supabase. N’utilisez jamais la clé secrète service_role dans cette application.</p><div class="notice" style="margin-top:10px"><strong>Comptes utilisateurs :</strong> le DG crée les comptes avec un nom, un rôle et un mot de passe initial. Les mots de passe ne sont jamais enregistrés dans cette application. N’utilisez jamais la clé service_role dans le navigateur.</div></div>
+            <div class="settings-card" id="user-admin-card" style="display:none;grid-column:1/-1"><h3>Administration · Gestion des utilisateurs</h3><p>Le DG crée les comptes individuellement, choisit leur rôle et leur mot de passe initial. Le nom de connexion doit être unique.</p><div class="form-grid"><div class="field"><label for="new-user-name">Nom de connexion (unique)</label><input id="new-user-name" maxlength="120" placeholder="Ex. Afi Houngbédji"></div><div class="field"><label for="new-user-password">Mot de passe initial</label><input id="new-user-password" type="password" minlength="10" autocomplete="new-password" placeholder="10 caractères minimum"></div><div class="field"><label for="new-user-role">Rôle</label><select id="new-user-role"><option value="caissiere">Caissier / Caissière</option><option value="secretaire">Secrétaire</option><option value="gestionnaire">Gestionnaire</option><option value="dg">Directeur Général</option></select></div></div><p style="margin-top:12px"><button class="button primary" id="create-user-button" onclick="createTeamUser()">＋ Créer le compte</button> <button class="button" onclick="loadTeamUsers()">Actualiser la liste</button></p><div id="user-admin-message" class="sub" role="status" style="margin:8px 0"></div><div class="table-wrap"><table><thead><tr><th>Utilisateur</th><th>Identifiant</th><th>Rôle</th><th>État</th><th>Actions</th></tr></thead><tbody id="team-users-body"><tr><td colspan="5" class="empty">Connectez-vous comme DG pour gérer les comptes.</td></tr></tbody></table></div><div style="margin-top:22px"><h3>Journal des activités · Logs</h3><p>Connexions réussies, déconnexions et modifications des données. Les tentatives de connexion refusées sont disponibles dans les journaux Auth de Supabase.</p><button class="button" onclick="loadAuditLogs()">Actualiser les logs</button><div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Date / heure</th><th>Utilisateur</th><th>Action</th><th>Rubrique</th><th>Référence</th></tr></thead><tbody id="audit-logs-body"><tr><td colspan="5" class="empty">Cliquez sur Actualiser les logs.</td></tr></tbody></table></div></div></div>
+            <div class="settings-card" id="user-password-card"><h3>Sécurité du compte</h3><p>Chaque utilisateur peut modifier son propre mot de passe à tout moment. Après une invitation, il devra définir son mot de passe personnel à sa première ouverture.</p><button class="button" onclick="openPasswordModal()">Modifier mon mot de passe</button></div>
+            <div class="settings-card"><h3>Sauvegarde locale</h3><p>Gardez une copie JSON de vos données, même lorsque le partage Supabase est actif. La sauvegarde reste disponible en cas d’erreur de connexion.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button primary" onclick="exportBackup()">↓ Exporter la sauvegarde</button><label class="button" for="import-file">↑ Restaurer une sauvegarde</label><input id="import-file" type="file" accept=".json,application/json" hidden onchange="importBackup(event)"></div><p style="margin-top:13px"><button class="button danger" onclick="resetData()">Réinitialiser les données locales</button></p></div>
+            <div class="settings-card"><h3>État de vos données</h3><p id="storage-summary">Chargement…</p><p id="cloud-summary">Synchronisation non configurée.</p><button class="button small" onclick="exportBackup()">Créer une sauvegarde maintenant</button></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <div class="auth-gate" id="auth-gate">
+    <form class="auth-card" id="auth-form">
+      <div class="brand"><div class="brand-mark" id="login-brand-mark">F</div><div><strong id="login-company-name">FoncierPro</strong><small>Gestion foncière partagée</small></div></div>
+      <h1>Connexion à l’espace partagé</h1>
+      <p>Sélectionnez votre nom puis saisissez votre mot de passe personnel.</p>
+      <div class="field"><label for="auth-member">Votre compte</label><select id="auth-member" required><option value="">Chargement des comptes…</option></select></div>
+      <div class="field"><label for="auth-password">Mot de passe</label><input id="auth-password" type="password" autocomplete="current-password" required></div>
+      <p id="auth-error" role="alert" style="color:#a84343;min-height:16px;margin:0"></p>
+      <button class="button primary" type="submit">Se connecter</button>
+      <button class="button" type="button" onclick="useLocalMode()">Continuer en mode local</button>
+    </form>
+  </div>
+  <div id="print-area"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+    const STORAGE_KEY = "foncierpro.local.v2";
+    const titles = { dashboard: "Tableau de bord", domaines: "Domaines & lots", parcelles: "Parcelles", paiements: "Paiements & reçus", echeances: "Échéanciers", commissions: "Commissions", clients: "Clients", carte: "Plan des lots", frais: "Frais & prestations", formalites: "Formalités", contributions: "Épargne immobilière", tresorerie: "Trésorerie", reglages: "Réglages" };
+    const defaults = {
+      settings: { commission: 5, graceDays: 5, penaltyRate: 5, company: { name: "FoncierPro", logo: "" } },
+      // Nouvelle installation : aucune donnée fictive n'est préchargée.
+      // Les anciennes données locales sont sauvegardées avant l'initialisation cloud.
+      parcelles: [],
+      agents: [],
+      paiements: [],
+      commissions: [],
+      echeances: [],
+      frais: [], formalites: [], contributions: [], contributionPayments: [], feePayments: [], treasuryMovements: []
+    };
+    let data = loadData();
+    let toastTimer;
+    const CLOUD_CONFIG_KEY = "foncierpro.supabase.config";
+    const ADMIN_FUNCTION = "fp-admin-users";
+    const CLOUD_COLLECTIONS = [
+      ["fp_parcelles", "parcelles"],
+      ["fp_agents", "agents"],
+      ["fp_paiements", "paiements"],
+      ["fp_commissions", "commissions"],
+      ["fp_echeances", "echeances"],
+      ["fp_frais", "frais"], ["fp_formalites", "formalites"],
+      ["fp_contributions", "contributions"], ["fp_contribution_payments", "contributionPayments"],
+      ["fp_fee_payments", "feePayments"], ["fp_treasury_movements", "treasuryMovements"]
+    ];
+    let cloudConfig = loadCloudConfig();
+    let supabaseClient = null;
+    let currentUser = null;
+    let currentRole = "local";
+    let currentMemberName = "Mode local";
+    let mustSetPassword = false;
+    let cloudHydrating = false;
+    let cloudSyncing = false;
+    let cloudRefreshPending = false;
+    let cloudResyncPending = false;
+    let cloudSyncTimer = null;
+    let realtimeChannel = null;
+    let companyLogoDraft = null;
+    let cloudDirty = false, cloudRefreshTimer = null;
+    const cloudKnown = {};
+    function stable(o) { return JSON.stringify(o, function (k, v) { return v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().reduce(function (a, x) { a[x] = v[x]; return a; }, {}) : v; }); }
+    function rememberRemote(snapshot) {
+      Object.keys(cloudKnown).forEach(function (k) { delete cloudKnown[k]; });
+      CLOUD_COLLECTIONS.forEach(function (pair) { (snapshot[pair[1]] || []).forEach(function (it) { cloudKnown[pair[0] + ":" + it.id] = stable(it); }); });
+      if (snapshot.settings) cloudKnown["fp_settings:main"] = stable(snapshot.settings);
+    }
+
+    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+    function loadCloudConfig() {
+      try { return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || "null"); }
+      catch (error) { return null; }
+    }
+    function initializeCloudClient() {
+      if (!cloudConfig || !cloudConfig.url || !cloudConfig.key || !window.supabase) return false;
+      try {
+        supabaseClient = window.supabase.createClient(cloudConfig.url, cloudConfig.key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        return true;
+      } catch (error) {
+        supabaseClient = null;
+        return false;
+      }
+    }
+    function setSyncStatus(label, mode) {
+      const badge = document.getElementById("sync-status");
+      if (badge) {
+        badge.textContent = (mode === "online" ? "● " : mode === "working" ? "◌ " : "● ") + label;
+        badge.style.background = mode === "online" ? "#f0f8f2" : mode === "working" ? "#fbf3e5" : "#f4faf6";
+        badge.style.color = mode === "online" ? "#286342" : mode === "working" ? "#8b6928" : "#376354";
+      }
+      const sideLabel = document.getElementById("side-sync-label");
+      const sideCopy = document.getElementById("side-sync-copy");
+      const notice = document.getElementById("sync-notice-text");
+      if (currentUser) {
+        if (sideLabel) sideLabel.textContent = "Équipe connectée";
+        if (sideCopy) sideCopy.textContent = "Les changements sont partagés avec les autres membres connectés.";
+        if (notice) notice.innerHTML = "<strong>Synchronisation active.</strong> Vos données sont partagées avec les membres autorisés de l’espace.";
+      } else {
+        if (sideLabel) sideLabel.textContent = "Mode local";
+        if (sideCopy) sideCopy.textContent = "Les données sont conservées dans ce navigateur. Configurez le partage dans Réglages pour les synchroniser entre appareils.";
+        if (notice) notice.innerHTML = "<strong>Mode local.</strong> Les données restent dans ce navigateur. Configurez Supabase dans Réglages pour les partager entre les membres de votre équipe.";
+      }
+      const logout = document.getElementById("logout-button");
+      if (logout) logout.style.display = currentUser ? "inline-flex" : "none";
+      const avatar = document.getElementById("user-avatar");
+      if (avatar) avatar.textContent = currentUser ? (currentRole === "dg" ? "DG" : currentRole === "gestionnaire" ? "G" : currentRole === "caissiere" ? "C" : (currentUser.email || "U").slice(0, 1).toUpperCase()) : "A";
+      const passButton = document.getElementById("profile-password-button"); if (passButton) passButton.style.display = currentUser ? "inline-flex" : "none";
+    }
+    function scheduleCloudSync() {
+      if (!currentUser || !supabaseClient || cloudHydrating) return;
+      cloudDirty = true; clearTimeout(cloudSyncTimer);
+      setSyncStatus("Synchronisation…", "working");
+      cloudSyncTimer = setTimeout(function () { syncToCloud(); }, 650);
+    }
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return clone(defaults);
+        const parsed = JSON.parse(saved);
+        const merged = { ...clone(defaults), ...parsed, settings: { ...defaults.settings, ...(parsed.settings || {}) } };
+        ["frais", "formalites", "contributions", "contributionPayments", "feePayments", "treasuryMovements"].forEach(function (k) { if (!Array.isArray(merged[k])) merged[k] = []; });
+        return merged;
+      } catch (error) {
+        return clone(defaults);
+      }
+    }
+    let lastSaved = "";
+    function persist() {
+      const snap = JSON.stringify(data);
+      if (snap === lastSaved) return;
+      lastSaved = snap;
+      try { localStorage.setItem(STORAGE_KEY, snap); }
+      catch (error) { toast("Stockage du navigateur plein : exportez une sauvegarde JSON."); }
+      updateStorageSummary();
+      scheduleCloudSync();
+    }
+    function money(value) {
+      return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Number(value || 0)) + " FCFA";
+    }
+    function fmtDate(value) {
+      if (!value) return "—";
+      const date = new Date(value + "T00:00:00");
+      return isNaN(date) ? value : date.toLocaleDateString("fr-FR");
+    }
+    function esc(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]; });
+    }
+    function parcel(id) { return data.parcelles.find(function (item) { return item.id === id; }); }
+    function agent(id) { return data.agents.find(function (item) { return item.id === id; }); }
+    function remaining(p) { return Math.max(0, Number(p.prix || 0) - Number(p.paye || 0)); }
+    function statusClass(status) { return status === "Disponible" || status === "Payé" || status === "Terminé" ? "available" : status === "Réservée" || status === "Partiel" || status === "À payer" ? "reserved" : "sold"; }
+    function statusBadge(status) { return '<span class="badge ' + statusClass(status) + '">' + esc(status) + '</span>'; }
+    function toast(message) {
+      const node = document.getElementById("toast");
+      node.textContent = message;
+      node.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { node.classList.remove("show"); }, 2600);
+    }
+    function roleCanSeeView(name) {
+      if (currentRole === "caissiere") return ["dashboard", "parcelles", "paiements", "echeances", "reglages"].includes(name);
+      if (currentRole === "secretaire") return ["dashboard", "domaines", "parcelles", "clients", "frais", "formalites", "carte", "reglages"].includes(name);
+      return true;
+    }
+    function applyRolePermissions() {
+      document.querySelectorAll("#view-reglages .settings-card").forEach(function (card) { card.style.display = ""; });
+      const cashier = currentUser && currentRole === "caissiere";
+      const secretary = currentUser && currentRole === "secretaire";
+      document.querySelectorAll(".nav button").forEach(function (button) { button.style.display = roleCanSeeView(button.dataset.view) ? "flex" : "none"; });
+      const admin = document.getElementById("user-admin-card"); if (admin) admin.style.display = currentUser && currentRole === "dg" ? "block" : "none";
+      const passBtn = document.getElementById("profile-password-button"); if (passBtn) passBtn.style.display = currentUser ? "inline-flex" : "none";
+      document.querySelectorAll('#view-dashboard .page-head button, #view-parcelles .page-head button, #view-echeances .page-head button').forEach(function (button) { if (cashier) button.style.display = "none"; else button.style.display = ""; });
+      if (cashier || secretary) {
+        document.querySelectorAll("#view-reglages .settings-card").forEach(function (card) { card.style.display = card.id === "user-password-card" ? "block" : "none"; });
+        const adminNav = document.querySelector('.nav button[data-view="reglages"]'); if (adminNav) adminNav.style.display = "flex";
+      }
+      if (secretary) document.querySelectorAll('#view-dashboard .page-head button, #view-parcelles .page-head button').forEach(function (button) { button.style.display = "none"; });
+    }
+    function showView(name) {
+      if (!roleCanSeeView(name)) { toast("Cette rubrique n’est pas accessible avec votre rôle."); return; }
+
+      document.querySelectorAll(".view").forEach(function (view) { view.classList.toggle("active", view.id === "view-" + name); });
+      document.querySelectorAll(".nav button").forEach(function (button) { button.classList.toggle("active", button.dataset.view === name); });
+      document.getElementById("top-title").textContent = "/ " + (titles[name] || "Tableau de bord");
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    document.querySelectorAll(".nav button").forEach(function (button) { button.addEventListener("click", function () { showView(button.dataset.view); }); });
+    function refreshLateStatuses() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      data.echeances.forEach(function (item) {
+        if (Number(item.paye) >= Number(item.montant)) { item.etat = "PAYEE"; return; }
+        const due = new Date(item.date + "T00:00:00");
+        due.setDate(due.getDate() + Number(item.graceDays || 0));
+        item.etat = due < today ? "EN_RETARD" : "A_VENIR";
+        item.penalite = item.etat === "EN_RETARD" ? Math.round((Number(item.montant) - Number(item.paye || 0)) * Number(item.penaliteRate || 0) / 100) : 0;
+      });
+    }
+    function renderAll() {
+      ensureStructure(); renderDomaines();
+      refreshLateStatuses();
+      renderDashboard(); renderParcelles(); renderPaiements(); renderEcheances(); renderCommissions(); renderClients(); renderFees(); renderFormalites(); renderContributions(); renderTresorerie(); renderMap(); renderSettings(); applyCompanyIdentity(); applyRolePermissions(); persist();
+    }
+    function renderDashboard() {
+      const total = data.parcelles.length;
+      const available = data.parcelles.filter(function (p) { return p.statut === "Disponible"; }).length;
+      const sold = data.parcelles.filter(function (p) { return p.statut !== "Disponible"; }).length;
+      const received = data.paiements.filter(function (p) { return !p.annule; }).reduce(function (sum, p) { return sum + Number(p.montant || 0); }, 0);
+      const late = data.echeances.filter(function (e) { return e.etat === "EN_RETARD"; });
+      const overdueAmount = late.reduce(function (sum, e) { return sum + Math.max(0, Number(e.montant) - Number(e.paye)) + Number(e.penalite || 0); }, 0);
+      document.getElementById("dashboard-metrics").innerHTML =
+        metric("Parcelles au total", total, "Portefeuille enregistré", "▦") +
+        metric("Parcelles disponibles", available + " / " + total, (total ? Math.round(available / total * 100) + " % du stock" : "Aucune parcelle") + " · " + structure().domaines.length + " domaine(s) · " + structure().lots.length + " lot(s)", "⌖") +
+        metric("Ventes engagées", sold, "Réservées ou vendues", "↗") +
+        metric("Encaissé", money(received), late.length ? money(overdueAmount) + " en retard" : "Aucun retard d’échéance", "₣");
+      const recent = data.parcelles.slice().reverse().slice(0, 5);
+      document.getElementById("dashboard-lots").innerHTML = recent.length ? recent.map(function (p) {
+        return "<tr><td><div class='lot-title'>" + esc(p.lot) + "</div><div class='sub'>" + esc(p.superficie) + " m²</div></td><td>" + esc(p.site) + "</td><td>" + money(p.prix) + "</td><td>" + money(p.paye) + "</td><td>" + statusBadge(p.statut) + "</td></tr>";
+      }).join("") : emptyRow(5, "Aucune parcelle", "Ajoutez votre premier lot.");
+      document.getElementById("late-count").textContent = late.length;
+      document.getElementById("dashboard-alerts").innerHTML = late.length ? late.slice(0, 4).map(function (e) {
+        const p = parcel(e.parcelleId);
+        return "<div class='alert-item'><span class='alert-dot'>●</span><div><strong>" + esc(e.client || "Client") + " · " + esc(p ? p.lot : "Parcelle") + "</strong><small>Échéance du " + fmtDate(e.date) + " · " + money(Math.max(0, e.montant - e.paye)) + " dus" + (e.penalite ? " · pénalité " + money(e.penalite) : "") + "</small></div></div>";
+      }).join("") : "<div class='empty'><strong>Aucun retard</strong>Les échéances en retard apparaîtront ici.</div>";
+      const pays = data.paiements.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 4);
+      document.getElementById("dashboard-payments").innerHTML = pays.length ? pays.map(function (pay) {
+        const p = parcel(pay.parcelleId);
+        return "<div style='display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)'><div><strong style='font-size:11px'>" + esc(pay.client) + "</strong><div class='sub'>" + esc(p ? p.lot : "Parcelle") + " · " + fmtDate(pay.date) + "</div></div><strong style='font-size:11px'>" + money(pay.montant) + "</strong></div>";
+      }).join("") : "<div class='empty'>Aucun paiement enregistré.</div>";
+    }
+    function metric(label, value, foot, icon) { return "<div class='metric'><div class='metric-top'>" + label + "<span class='metric-icon'>" + icon + "</span></div><div class='metric-value'>" + value + "</div><div class='metric-foot'>" + foot + "</div></div>"; }
+    function emptyRow(span, title, text) { return "<tr><td colspan='" + span + "'><div class='empty'><strong>" + title + "</strong>" + text + "</div></td></tr>"; }
+    function renderParcelles() {
+      const query = (document.getElementById("parcel-search")?.value || "").toLowerCase().trim();
+      const status = document.getElementById("parcel-status")?.value || "";
+      const list = data.parcelles.filter(function (p) { return (!status || p.statut === status) && (!query || [p.lot, p.site, p.client].join(" ").toLowerCase().includes(query)); });
+      document.getElementById("parcelles-body").innerHTML = list.length ? list.map(function (p) {
+        const agentItem = agent(p.agentId);
+        const pct = p.prix ? Math.min(100, Math.round(p.paye / p.prix * 100)) : 0;
+        return "<tr><td><div class='lot-title'>" + esc(p.lot) + "</div><div class='sub'>" + esc(p.client || "Sans client") + "</div></td><td>" + esc(p.site) + "</td><td>" + esc(p.superficie) + " m²</td><td>" + money(p.prix) + "</td><td><div style='font-size:11px;font-weight:650'>" + money(p.paye) + "</div><div class='progress' style='margin-top:6px'><span style='width:" + pct + "%'></span></div><div class='sub'>Reste " + money(remaining(p)) + "</div></td><td>" + statusBadge(p.statut) + (agentItem ? "<div class='sub'>" + esc(agentItem.nom) + "</div>" : "") + "</td><td>" + (currentRole === "caissiere" ? "" : act("Modifier", "quiet", "openParcelModal", p.id) + " <button class='button small' onclick='openClientAssignmentModal(\"" + p.id + "\")'>" + (p.client ? "Fiche client" : "Réserver") + "</button> ") + "<button class='button small quiet' onclick='openPaymentModal(\"" + p.id + "\")'>＋ Verser</button> <button class='button small' onclick='printConvention(\"" + p.id + "\")'>Convention</button> " + (currentUser && currentRole !== "dg" ? "" : "<button class='button small icon' title='Supprimer' onclick='deleteParcel(\"" + p.id + "\")'>×</button>") + "</td></tr>";
+      }).join("") : emptyRow(7, "Aucune parcelle trouvée", "Modifiez la recherche ou ajoutez un lot.");
+    }
+    function renderPaiements() {
+      const query = (document.getElementById("payment-search")?.value || "").toLowerCase().trim();
+      const mode = document.getElementById("payment-mode")?.value || "";
+      const list = data.paiements.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).filter(function (pay) {
+        const p = parcel(pay.parcelleId);
+        return (!mode || pay.mode === mode) && (!query || [pay.ref, pay.client, p?.lot, p?.site].join(" ").toLowerCase().includes(query));
+      });
+      document.getElementById("paiements-body").innerHTML = list.length ? list.map(function (pay) {
+        const p = parcel(pay.parcelleId);
+        return "<tr" + (pay.annule ? " style='opacity:.55;text-decoration:line-through'" : "") + "><td><span class='lot-title'>" + esc(pay.ref) + "</span><div class='sub'>" + esc(pay.note || "Versement") + "</div></td><td>" + fmtDate(pay.date) + "</td><td>" + esc(pay.client) + "</td><td>" + esc(p ? p.lot + " · " + p.site : "—") + "</td><td>" + esc(pay.mode) + "</td><td><strong>" + money(pay.montant) + "</strong></td><td><button class='button small' onclick='printReceipt(\"" + pay.id + "\")'>Reçu</button> " + (currentRole === "caissiere" ? "" : cancelBtn(pay)) + "</td></tr>";
+      }).join("") : emptyRow(7, "Aucun paiement", "Les versements enregistrés apparaîtront ici.");
+    }
+    function renderEcheances() {
+      refreshLateStatuses();
+      const status = document.getElementById("schedule-status")?.value || "";
+      const list = data.echeances.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).filter(function (e) { return !status || e.etat === status; });
+      document.getElementById("echeances-body").innerHTML = list.length ? list.map(function (e) {
+        const p = parcel(e.parcelleId);
+        const left = Math.max(0, Number(e.montant) - Number(e.paye));
+        const badge = e.etat === "EN_RETARD" ? "<span class='badge late'>En retard</span>" : e.etat === "PAYEE" ? "<span class='badge available'>Payée</span>" : "<span class='badge'>À venir</span>";
+        return "<tr><td>#" + esc(e.numero) + "<div class='sub'>Reste " + money(left) + (e.penalite ? " · pénalité " + money(e.penalite) : "") + "</div></td><td>" + esc(e.client) + "</td><td>" + esc(p ? p.lot + " · " + p.site : "—") + "</td><td>" + fmtDate(e.date) + "</td><td>" + money(e.montant) + "</td><td>" + badge + "</td><td>" + (left > 0 ? "<button class='button small quiet' onclick='payInstallment(\"" + e.id + "\")'>Encaisser</button>" + relanceBtn(e) : "—") + "</td></tr>";
+      }).join("") : emptyRow(7, "Aucune échéance", "Créez un échéancier pour planifier les mensualités.");
+    }
+    function renderCommissions() {
+      renderAgents();
+      const selected = document.getElementById("commission-agent-filter")?.value || "";
+      const select = document.getElementById("commission-agent-filter");
+      if (select) {
+        const previous = selected;
+        select.innerHTML = "<option value=''>Tous les agents</option>" + data.agents.map(function (a) { return "<option value='" + esc(a.id) + "'>" + esc(a.nom) + "</option>"; }).join("");
+        select.value = previous;
+      }
+      const list = data.commissions.filter(function (c) { return !selected || c.agentId === selected; }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+      const owed = data.commissions.filter(function (c) { return c.statut === "À payer"; }).reduce(function (sum, c) { return sum + Number(c.montant); }, 0);
+      const paid = data.commissions.filter(function (c) { return c.statut === "Payée"; }).reduce(function (sum, c) { return sum + Number(c.montant); }, 0);
+      document.getElementById("commission-summary").innerHTML = '<div class="mini-stat"><span>Agents actifs</span><strong>' + data.agents.length + '</strong></div><div class="mini-stat"><span>Commissions à payer</span><strong>' + money(owed) + '</strong></div><div class="mini-stat"><span>Commissions réglées</span><strong>' + money(paid) + '</strong></div>';
+      document.getElementById("commissions-body").innerHTML = list.length ? list.map(function (c) {
+        const a = agent(c.agentId), p = parcel(c.parcelleId);
+        return "<tr><td>" + fmtDate(c.date) + "</td><td>" + esc(a ? a.nom : "Agent supprimé") + "</td><td>" + esc(p ? p.lot : "—") + "</td><td>" + money(c.base) + "</td><td>" + esc(c.taux) + "%</td><td><strong>" + money(c.montant) + "</strong></td><td>" + (c.statut === "Payée" ? "<span class='badge available'>Payée</span>" : "<span class='badge reserved'>À payer</span>") + "</td><td>" + (c.statut === "À payer" ? "<button class='button small' onclick='markCommissionPaid(\"" + c.id + "\")'>Marquer payée</button>" : "—") + "</td></tr>";
+      }).join("") : emptyRow(8, "Aucune commission", "Attribuez un agent à une parcelle puis enregistrez un paiement.");
+    }
+    function clientSummaries() {
+      const map = new Map();
+      data.parcelles.forEach(function (p) {
+        if (!p.client) return;
+        const key = p.client.trim().toLowerCase();
+        if (!map.has(key)) map.set(key, { nom: p.client, telephone: p.telephone || "", prix: 0, paye: 0, lots: [], penalites: 0 });
+        const c = map.get(key); c.prix += Number(p.prix || 0); c.paye += Number(p.paye || 0); c.lots.push(p);
+        data.echeances.filter(function (e) { return e.parcelleId === p.id && e.etat === "EN_RETARD"; }).forEach(function (e) { c.penalites += Number(e.penalite || 0); });
+      });
+      return Array.from(map.values());
+    }
+    function renderClients() {
+      const query = (document.getElementById("client-search")?.value || "").toLowerCase().trim();
+      const clients = clientSummaries().filter(function (c) { return !query || [c.nom, c.telephone, c.lots.map(function (p) { return p.lot + " " + p.site; }).join(" ")].join(" ").toLowerCase().includes(query); });
+      document.getElementById("clients-list").innerHTML = clients.length ? clients.map(function (c) {
+        const overdue = data.echeances.some(function (e) { return e.client === c.nom && e.etat === "EN_RETARD"; });
+        return "<article class='client-card'><div style='display:flex;justify-content:space-between;gap:8px'><div><h3>" + esc(c.nom) + "</h3><div class='client-meta'>" + esc(c.telephone || "Téléphone non renseigné") + " · " + c.lots.length + " parcelle(s)</div></div>" + (overdue ? "<span class='badge late'>Retard</span>" : "<span class='badge available'>Suivi actif</span>") + "</div><div class='client-numbers'><div><span>Total engagé</span><strong>" + money(c.prix) + "</strong></div><div><span>Total versé</span><strong>" + money(c.paye) + "</strong></div><div><span>Reste dû</span><strong>" + money(c.prix - c.paye) + "</strong></div></div><div class='sub' style='margin-top:12px'>Lots : " + c.lots.map(function (p) { return esc(p.lot); }).join(", ") + (c.penalites ? " · Pénalités dues " + money(c.penalites) : "") + "</div><div style='display:flex;gap:7px;margin-top:12px;flex-wrap:wrap'>" + act("Modifier le client", "", "openClientEditModal", encName(c.nom)) + "<button class='button small quiet' onclick='openClientHistory(\"" + encName(c.nom) + "\")'>Historique client</button>" + c.lots.map(function (p) { return "<button class='button small' onclick='printConvention(\"" + p.id + "\")'>Convention " + esc(p.lot) + "</button>"; }).join("") + "</div></article>";
+      }).join("") : "<div class='panel empty' style='grid-column:1/-1'><strong>Aucun client enregistré</strong>Les clients sont ajoutés lors du premier versement.</div>";
+    }
+    function openClientHistory(encodedName) {
+      const key = decodeURIComponent(encodedName).trim().toLowerCase();
+      const lots = data.parcelles.filter(function (p) { return (p.client || "").trim().toLowerCase() === key; });
+      if (!lots.length) return toast("Dossier client introuvable.");
+      const ids = new Set(lots.map(function (p) { return p.id; }));
+      const payments = data.paiements.filter(function (p) { return ids.has(p.parcelleId); }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+      const installments = data.echeances.filter(function (e) { return ids.has(e.parcelleId); }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+      const total = lots.reduce(function (s, p) { return s + Number(p.prix || 0); }, 0);
+      const paid = lots.reduce(function (s, p) { return s + Number(p.paye || 0); }, 0);
+      const penaltiesDue = installments.reduce(function (s, e) { return s + Math.max(0, Number(e.penalite || 0)); }, 0);
+      const paymentRows = payments.map(function (p) { const lot = parcel(p.parcelleId); return "<tr><td>" + fmtDate(p.date) + "</td><td>" + esc(p.ref) + "</td><td>" + esc(lot ? lot.lot : "—") + "</td><td>" + esc(p.mode) + "</td><td>" + money(p.montant) + "</td><td><button class='button small' onclick='printReceipt(\"" + p.id + "\")'>Reçu</button></td></tr>"; }).join("");
+      const scheduleRows = installments.map(function (e) { const lot = parcel(e.parcelleId); return "<tr><td>Échéance #" + esc(e.numero) + " · " + esc(lot ? lot.lot : "—") + "</td><td>" + fmtDate(e.date) + "</td><td>" + money(e.montant) + "</td><td>" + money(e.paye) + "</td><td>" + (e.penalite ? money(e.penalite) : "—") + "</td><td>" + esc(e.etat || "À venir") + "</td></tr>"; }).join("");
+      const body = "<div class='mini-grid'><div class='mini-stat'><span>Total engagé</span><strong>" + money(total) + "</strong></div><div class='mini-stat'><span>Cumul versé</span><strong>" + money(paid) + "</strong></div><div class='mini-stat'><span>Solde restant</span><strong>" + money(Math.max(0, total - paid)) + "</strong></div></div><div class='notice'>Identité : <strong>" + esc(lots[0].client) + "</strong> · Téléphone : " + esc(lots[0].telephone || "—") + " · Pièce : " + esc(lots[0].piece || "—") + " · Adresse : " + esc(lots[0].adresse || "—") + "<br>Pénalités actuellement dues : <strong>" + money(penaltiesDue) + "</strong></div><h3>Historique des versements et reçus</h3><div class='table-wrap'><table><thead><tr><th>Date</th><th>Référence</th><th>Lot</th><th>Mode</th><th>Montant</th><th>Document</th></tr></thead><tbody>" + (paymentRows || emptyRow(6, "Aucun versement", "Les paiements apparaîtront ici.")) + "</tbody></table></div><h3 style='margin-top:20px'>Échéances et retards</h3><div class='table-wrap'><table><thead><tr><th>Échéance</th><th>Date limite</th><th>Montant prévu</th><th>Payé</th><th>Pénalité due</th><th>État</th></tr></thead><tbody>" + (scheduleRows || emptyRow(6, "Aucun échéancier", "Aucune mensualité n’a été créée.")) + "</tbody></table></div>";
+      openModal("Historique client · " + lots[0].client, body, function () { closeModal(); }, "Fermer");
+    }
+    function renderMap() {
+      const board = document.getElementById("map-board");
+      board.querySelectorAll(".map-lot").forEach(function (el) { el.remove(); });
+      data.parcelles.forEach(function (p, index) {
+        const marker = document.createElement("button");
+        marker.type = "button"; marker.className = "map-lot " + statusClass(p.statut);
+        const x = Math.min(94, Math.max(6, Number(p.lng || 12 + (index * 17) % 75)));
+        const y = Math.min(88, Math.max(8, Number(p.lat || 18 + (index * 23) % 64)));
+        marker.style.left = x + "%"; marker.style.top = y + "%";
+        marker.title = p.site + " · Lot " + p.lot + " · " + p.statut;
+        marker.innerHTML = "<span>" + esc(p.lot.slice(-2)) + "</span>";
+        marker.addEventListener("click", function () { toast(p.site + " · " + p.lot + " · " + p.statut); });
+        board.appendChild(marker);
+      });
+    }
+    const FEE_CATEGORIES = ["Plaques", "Bornes", "Plan géométrique", "Actes", "ANDF", "Notaire", "Huissier", "Puits", "Clôture", "Visite", "Autres"];
+    function feeStatus(f) { const paid = Number(f.montantPaye || 0), total = Number(f.montant || 0); return paid >= total ? "Payé" : paid > 0 ? "Partiel" : "À payer"; }
+    function openFeeModal(id) {
+      const f = id ? data.frais.find(function (x) { return x.id === id; }) : null;
+      const body = "<div class='form-grid'><div class='field'><label for='fee-category'>Catégorie *</label><select id='fee-category'>" + FEE_CATEGORIES.map(function (c) { return "<option " + (f && f.categorie === c ? "selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></div>" +
+        "<div class='field'><label for='fee-parcel'>Parcelle (facultatif)</label><select id='fee-parcel'><option value=''>Aucune parcelle liée</option>" + data.parcelles.map(function (p) { return "<option value='" + esc(p.id) + "' " + (f && f.parcelleId === p.id ? "selected" : "") + ">" + esc(p.site + " · " + p.lot + (p.client ? " · " + p.client : "")) + "</option>"; }).join("") + "</select></div>" +
+        field("fee-client", "Client / propriétaire *", "text", "required", f && f.client) + field("fee-amount", "Montant prévu (FCFA) *", "number", "required min='1'", f && f.montant) +
+        field("fee-beneficiary", "Bénéficiaire / prestataire", "text", "placeholder='Notaire, géomètre, propriétaire…'", f && f.beneficiaire) + field("fee-date", "Date prévue", "date", "", f && f.date || today()) +
+        "<div class='field full'><label for='fee-note'>Observation</label><textarea id='fee-note'>" + esc(f && f.note || "") + "</textarea></div></div>";
+      openModal(f ? "Modifier le frais" : "Ajouter un frais", body, function () {
+        const client = document.getElementById("fee-client").value.trim(), amount = Number(document.getElementById("fee-amount").value);
+        if (!client || !(amount > 0)) return toast("Indiquez le client et un montant valide.");
+        const values = { categorie: document.getElementById("fee-category").value, parcelleId: document.getElementById("fee-parcel").value, client: client, montant: amount, beneficiaire: document.getElementById("fee-beneficiary").value.trim(), date: document.getElementById("fee-date").value || today(), note: document.getElementById("fee-note").value.trim() };
+        if (f) Object.assign(f, values); else data.frais.push({ id: newId("fee"), ...values, montantPaye: 0, createdAt: new Date().toISOString() });
+        closeModal(); renderAll(); toast(f ? "Frais modifié." : "Frais ajouté.");
+      }, f ? "Enregistrer" : "Ajouter le frais");
+    }
+    function payFee(id) {
+      const f = data.frais.find(function (x) { return x.id === id; }); if (!f) return;
+      const left = Number(f.montant) - Number(f.montantPaye || 0); if (left <= 0) return toast("Ce frais est déjà réglé.");
+      const body = "<div class='notice'>" + esc(f.categorie + " · " + f.client) + " — reste à payer : <strong>" + money(left) + "</strong></div>" +
+        field("fp-amount", "Montant reçu (FCFA) *", "number", "required min='1' max='" + left + "'") +
+        "<div class='field'><label for='fp-mode'>Mode de paiement</label><select id='fp-mode'><option>Espèces</option><option>Mobile Money</option><option>Virement</option><option>Chèque</option></select></div>" + field("fp-date", "Date", "date", "", today()) + field("fp-note", "Référence / note", "text", "");
+      openModal("Encaisser un frais", body, function () {
+        const amount = Number(document.getElementById("fp-amount").value); if (!(amount > 0) || amount > left) return toast("Montant invalide.");
+        const payment = { id: newId("feepay"), fraisId: f.id, client: f.client, categorie: f.categorie, montant: amount, mode: document.getElementById("fp-mode").value, date: document.getElementById("fp-date").value || today(), note: document.getElementById("fp-note").value.trim(), nature: "Frais pour tiers" };
+        f.montantPaye = Number(f.montantPaye || 0) + amount; data.feePayments.push(payment);
+        closeModal(); renderAll(); toast("Encaissement de frais enregistré.");
+      }, "Enregistrer le paiement");
+    }
+    function renderFees() {
+      const el = document.getElementById("fees-body"); if (!el) return;
+      const q = (document.getElementById("fee-search")?.value || "").toLowerCase().trim(), status = document.getElementById("fee-status")?.value || "";
+      const rows = data.frais.filter(function (f) { const p = parcel(f.parcelleId); return (!status || feeStatus(f) === status) && (!q || [f.categorie, f.client, f.beneficiaire, p && p.lot, p && p.site].join(" ").toLowerCase().includes(q)); });
+      el.innerHTML = rows.length ? rows.map(function (f) { const p = parcel(f.parcelleId), left = Math.max(0, Number(f.montant) - Number(f.montantPaye || 0)); return "<tr><td><strong>" + esc(f.categorie) + "</strong><div class='sub'>" + fmtDate(f.date) + "</div></td><td>" + esc(f.client) + "</td><td>" + esc(p ? p.lot + " · " + p.site : "—") + "</td><td>" + money(f.montant) + "</td><td>" + money(f.montantPaye || 0) + "</td><td>" + money(left) + "</td><td>" + statusBadge(feeStatus(f)) + "</td><td><button class='button small quiet' onclick='openFeeModal(" + JSON.stringify(f.id) + ")'>Modifier</button> " + (left ? "<button class='button small' onclick='payFee(" + JSON.stringify(f.id) + ")'>Encaisser</button>" : "") + "</td></tr>"; }).join("") : emptyRow(8, "Aucun frais", "Ajoutez les frais de prestations ou de formalités.");
+    }
+    function openFormalityModal(id) {
+      const f = id ? data.formalites.find(function (x) { return x.id === id; }) : null;
+      const body = "<div class='form-grid'>" + field("fo-title", "Démarche / formalité *", "text", "required placeholder='Ex. Dossier ANDF'", f && f.titre) +
+        field("fo-client", "Client / propriétaire *", "text", "required", f && f.client) +
+        "<div class='field'><label for='fo-parcel'>Parcelle</label><select id='fo-parcel'><option value=''>Non affectée</option>" + data.parcelles.map(function (p) { return "<option value='" + esc(p.id) + "' " + (f && f.parcelleId === p.id ? "selected" : "") + ">" + esc(p.site + " · " + p.lot) + "</option>"; }).join("") + "</select></div>" +
+        field("fo-owner", "Responsable", "text", "", f && f.responsable) + field("fo-date", "Date de suivi", "date", "", f && f.date || today()) +
+        "<div class='field'><label for='fo-status'>État</label><select id='fo-status'>" + ["À faire", "En cours", "En attente", "Terminé", "Bloqué"].map(function (v) { return "<option " + (f && f.statut === v ? "selected" : "") + ">" + v + "</option>"; }).join("") + "</select></div>" +
+        "<div class='field full'><label for='fo-note'>Pièces à fournir / observations</label><textarea id='fo-note'>" + esc(f && f.note || "") + "</textarea></div></div>";
+      openModal(f ? "Modifier la formalité" : "Nouvelle formalité", body, function () {
+        const titre = document.getElementById("fo-title").value.trim(), client = document.getElementById("fo-client").value.trim(); if (!titre || !client) return toast("Le titre et le client sont obligatoires.");
+        const v = { titre: titre, client: client, parcelleId: document.getElementById("fo-parcel").value, responsable: document.getElementById("fo-owner").value.trim(), date: document.getElementById("fo-date").value || today(), statut: document.getElementById("fo-status").value, note: document.getElementById("fo-note").value.trim() };
+        if (f) Object.assign(f, v); else data.formalites.push({ id: newId("form"), ...v, createdAt: new Date().toISOString() });
+        closeModal(); renderAll(); toast("Formalité enregistrée.");
+      });
+    }
+    function renderFormalites() {
+      const el = document.getElementById("formalities-body"); if (!el) return;
+      const q = (document.getElementById("formality-search")?.value || "").toLowerCase().trim(), status = document.getElementById("formality-status")?.value || "";
+      const rows = data.formalites.filter(function (f) { const p = parcel(f.parcelleId); return (!status || f.statut === status) && (!q || [f.titre, f.client, f.responsable, p && p.lot].join(" ").toLowerCase().includes(q)); });
+      el.innerHTML = rows.length ? rows.map(function (f) { const p = parcel(f.parcelleId); return "<tr><td><strong>" + esc(f.titre) + "</strong><div class='sub'>" + esc(f.note || "") + "</div></td><td>" + esc(f.client) + "</td><td>" + esc(p ? p.lot : "—") + "</td><td>" + esc(f.responsable || "—") + "</td><td>" + fmtDate(f.date) + "</td><td><span class='badge " + (f.statut === "Terminé" ? "available" : f.statut === "Bloqué" ? "late" : "reserved") + "'>" + esc(f.statut) + "</span></td><td><button class='button small quiet' onclick='openFormalityModal(" + JSON.stringify(f.id) + ")'>Modifier</button></td></tr>"; }).join("") : emptyRow(7, "Aucune formalité", "Créez un dossier pour commencer le suivi.");
+    }
+    function openContributionModal(id) {
+      const c = id ? data.contributions.find(function (x) { return x.id === id; }) : null;
+      const body = "<div class='form-grid'>" + field("co-name", "Nom du contributeur *", "text", "required", c && c.nom) + field("co-phone", "Téléphone", "tel", "", c && c.telephone) +
+        field("co-goal", "Objectif facultatif (FCFA)", "number", "min='0'", c && c.objectif) + "<div class='field'><label for='co-frequency'>Fréquence</label><select id='co-frequency'>" + ["Libre", "Hebdomadaire", "Mensuelle", "Trimestrielle"].map(function (v) { return "<option " + (c && c.frequence === v ? "selected" : "") + ">" + v + "</option>"; }).join("") + "</select></div>" +
+        field("co-amount", "Montant indicatif par période (FCFA)", "number", "min='0'", c && c.montantPeriodique) + field("co-next", "Prochaine date prévue", "date", "", c && c.prochaineDate) +
+        "<div class='field full'><label for='co-note'>Projet / observations</label><textarea id='co-note'>" + esc(c && c.note || "") + "</textarea></div></div>";
+      openModal(c ? "Modifier le compte de contribution" : "Ouvrir un compte de contribution", body, function () {
+        const nom = document.getElementById("co-name").value.trim(); if (!nom) return toast("Le nom du contributeur est obligatoire.");
+        const v = { nom: nom, telephone: document.getElementById("co-phone").value.trim(), objectif: Number(document.getElementById("co-goal").value || 0), frequence: document.getElementById("co-frequency").value, montantPeriodique: Number(document.getElementById("co-amount").value || 0), prochaineDate: document.getElementById("co-next").value, note: document.getElementById("co-note").value.trim() };
+        if (c) Object.assign(c, v); else data.contributions.push({ id: newId("contrib"), ...v, createdAt: new Date().toISOString() });
+        closeModal(); renderAll(); toast("Compte de contribution enregistré.");
+      });
+    }
+    function addContributionPayment(id) {
+      const c = data.contributions.find(function (x) { return x.id === id; }); if (!c) return;
+      const body = "<div class='notice'>Versement libre ou périodique pour <strong>" + esc(c.nom) + "</strong>." + (c.frequence !== "Libre" ? " Fréquence choisie : " + esc(c.frequence) + "." : " Aucun calendrier obligatoire.") + "</div>" +
+        field("cp-amount", "Montant reçu (FCFA) *", "number", "required min='1'") + "<div class='field'><label for='cp-mode'>Mode de paiement</label><select id='cp-mode'><option>Espèces</option><option>Mobile Money</option><option>Virement</option><option>Chèque</option></select></div>" + field("cp-date", "Date", "date", "", today()) + field("cp-note", "Note / référence", "text", "placeholder='Cotisation, versement libre…'");
+      openModal("Enregistrer un versement libre", body, function () {
+        const amount = Number(document.getElementById("cp-amount").value); if (!(amount > 0)) return toast("Montant invalide.");
+        data.contributionPayments.push({ id: newId("contribpay"), contributionId: c.id, client: c.nom, montant: amount, mode: document.getElementById("cp-mode").value, date: document.getElementById("cp-date").value || today(), note: document.getElementById("cp-note").value.trim(), ref: "CON-" + new Date().getFullYear() + "-" + String(data.contributionPayments.length + 1).padStart(4, "0") });
+        if (c.frequence !== "Libre" && c.prochaineDate) {
+          const due = new Date(c.prochaineDate + "T00:00:00");
+          if (c.frequence === "Hebdomadaire") due.setDate(due.getDate() + 7);
+          else { const months = c.frequence === "Mensuelle" ? 1 : 3; const target = addMonths(c.prochaineDate, months); c.prochaineDate = ymd(target); }
+          if (c.frequence === "Hebdomadaire") c.prochaineDate = ymd(due);
+        }
+        closeModal(); renderAll(); toast("Contribution enregistrée."); printContributionReceipt(data.contributionPayments[data.contributionPayments.length - 1].id);
+      }, "Enregistrer & reçu");
+    }
+    function renderContributions() {
+      const el = document.getElementById("contributions-list"); if (!el) return;
+      const q = (document.getElementById("contribution-search")?.value || "").toLowerCase().trim();
+      const rows = data.contributions.filter(function (c) { return !q || [c.nom, c.telephone].join(" ").toLowerCase().includes(q); });
+      el.innerHTML = rows.length ? rows.map(function (c) { const pays = data.contributionPayments.filter(function (p) { return p.contributionId === c.id; }), total = pays.reduce(function (sum, p) { return sum + Number(p.montant || 0); }, 0), pct = c.objectif > 0 ? Math.min(100, Math.round(total / c.objectif * 100)) : 0; return "<article class='client-card'><div style='display:flex;justify-content:space-between;gap:8px'><div><h3>" + esc(c.nom) + "</h3><div class='client-meta'>" + esc(c.telephone || "Téléphone non renseigné") + " · " + esc(c.frequence || "Libre") + "</div></div><button class='button small quiet' onclick='openContributionModal(" + JSON.stringify(c.id) + ")'>Modifier</button></div><div class='client-numbers'><div><span>Total versé</span><strong>" + money(total) + "</strong></div><div><span>Objectif</span><strong>" + (c.objectif ? money(c.objectif) : "Libre") + "</strong></div><div><span>Versements</span><strong>" + pays.length + "</strong></div></div>" + (c.objectif ? "<div class='progress' style='margin-top:12px'><span style='width:" + pct + "%'></span></div><div class='sub'>" + pct + "% de l'objectif atteint</div>" : "") + (c.prochaineDate ? "<div class='sub'>Prochaine date indicative : " + fmtDate(c.prochaineDate) + " · Montant indicatif : " + money(c.montantPeriodique || 0) + "</div>" : "") + "<div style='display:flex;gap:7px;margin-top:12px;flex-wrap:wrap'><button class='button small primary' onclick='addContributionPayment(" + JSON.stringify(c.id) + ")'>＋ Ajouter un versement</button><button class='button small' onclick='showContributionHistory(" + JSON.stringify(c.id) + ")'>Historique</button></div></article>"; }).join("") : "<div class='panel empty' style='grid-column:1/-1'><strong>Aucun compte de contribution</strong>Ouvrez un compte pour enregistrer les versements libres ou périodiques.</div>";
+    }
+    function showContributionHistory(id) {
+      const c = data.contributions.find(function (x) { return x.id === id; }); if (!c) return;
+      const rows = data.contributionPayments.filter(function (p) { return p.contributionId === id; }).sort(function (a,b) { return b.date.localeCompare(a.date); });
+      const body = rows.length ? "<div class='table-wrap'><table><thead><tr><th>Date</th><th>Référence</th><th>Mode</th><th>Montant</th><th>Note</th></tr></thead><tbody>" + rows.map(function (p) { return "<tr><td>" + fmtDate(p.date) + "</td><td>" + esc(p.ref || "—") + "</td><td>" + esc(p.mode) + "</td><td>" + money(p.montant) + "</td><td>" + esc(p.note || "") + "</td></tr>"; }).join("") + "</tbody></table></div>" : "<div class='empty'>Aucun versement enregistré.</div>";
+      openModal("Historique · " + c.nom, body, function () { closeModal(); }, "Fermer");
+    }
+    function openTreasuryMovementModal() {
+      const body = "<div class='form-grid'><div class='field'><label for='tm-type'>Type</label><select id='tm-type'><option>Sortie</option><option>Entrée</option></select></div>" +
+        "<div class='field'><label for='tm-category'>Catégorie</label><select id='tm-category'>" + ["Fonctionnement", "Prestataire", "Transport", "Fournitures", "Salaire", "Loyer", "Autre"].map(function (x) { return "<option>" + x + "</option>"; }).join("") + "</select></div>" +
+        field("tm-label", "Libellé *", "text", "required") + field("tm-amount", "Montant (FCFA) *", "number", "required min='1'") + field("tm-beneficiary", "Bénéficiaire / origine", "text", "") +
+        "<div class='field'><label for='tm-mode'>Mode</label><select id='tm-mode'><option>Espèces</option><option>Mobile Money</option><option>Virement</option><option>Chèque</option></select></div>" + field("tm-date", "Date", "date", "", today()) + field("tm-note", "Observation", "text", "");
+      openModal("Enregistrer une opération de trésorerie", body, function () {
+        const label = document.getElementById("tm-label").value.trim(), amount = Number(document.getElementById("tm-amount").value); if (!label || !(amount > 0)) return toast("Indiquez un libellé et un montant valide.");
+        if (currentUser && !["dg", "gestionnaire"].includes(currentRole)) return toast("Votre compte n'est pas autorisé à valider une opération.");
+        data.treasuryMovements.push({ id: newId("tm"), type: document.getElementById("tm-type").value, categorie: document.getElementById("tm-category").value, libelle: label, montant: amount, beneficiaire: document.getElementById("tm-beneficiary").value.trim(), mode: document.getElementById("tm-mode").value, date: document.getElementById("tm-date").value || today(), note: document.getElementById("tm-note").value.trim(), statut: "Validée", validePar: currentMemberName, valideLe: new Date().toISOString() });
+        closeModal(); renderAll(); toast("Opération de trésorerie enregistrée.");
+      });
+    }
+    function renderTresorerie() {
+      const el = document.getElementById("treasury-body"); if (!el) return;
+      const parcelIn = data.paiements.filter(function (p) { return !p.annule; }).reduce(function (a,p) { return a + Number(p.montant || 0); }, 0);
+      const feeIn = data.feePayments.reduce(function (a,p) { return a + Number(p.montant || 0); }, 0);
+      const contribIn = data.contributionPayments.reduce(function (a,p) { return a + Number(p.montant || 0); }, 0);
+      const manualIn = data.treasuryMovements.filter(function (m) { return m.type === "Entrée"; }).reduce(function (a,m) { return a + Number(m.montant || 0); }, 0);
+      const out = data.treasuryMovements.filter(function (m) { return m.type === "Sortie"; }).reduce(function (a,m) { return a + Number(m.montant || 0); }, 0);
+      const thirdParty = feeIn;
+      const incoming = parcelIn + feeIn + contribIn + manualIn;
+      const outstandingFees = data.frais.reduce(function (a,f) { return a + Math.max(0, Number(f.montant || 0) - Number(f.montantPaye || 0)); }, 0);
+      document.getElementById("treasury-metrics").innerHTML = metric("Total des entrées", money(incoming), "Ventes, frais et contributions", "↗") + metric("Dépenses", money(out), "Sorties enregistrées", "↘") + metric("Solde net", money(incoming - out), "Avant rapprochement bancaire", "₣") + metric("Frais à recouvrer", money(outstandingFees), "Prestations non encore réglées", "◷");
+      const filter = document.getElementById("treasury-type")?.value || "";
+      let rows = [];
+      data.paiements.filter(function (p) { return !p.annule; }).forEach(function (p) { rows.push({ date:p.date, type:"Entrée", categorie:"Vente parcelle", libelle:"Paiement parcelle · " + p.client, beneficiaire:p.client, mode:p.mode, montant:p.montant, validePar:"—" }); });
+      data.feePayments.forEach(function (p) { rows.push({ date:p.date, type:"Entrée", categorie:"Frais pour tiers", libelle:p.categorie + " · " + p.client, beneficiaire:p.client, mode:p.mode, montant:p.montant, validePar:"—" }); });
+      data.contributionPayments.forEach(function (p) { rows.push({ date:p.date, type:"Entrée", categorie:"Contribution immobilière", libelle:"Versement libre · " + p.client, beneficiaire:p.client, mode:p.mode, montant:p.montant, validePar:"—" }); });
+      data.treasuryMovements.forEach(function (m) { rows.push({ ...m, libelle:m.libelle, categorie:m.categorie, beneficiaire:m.beneficiaire, validePar:m.validePar }); });
+      rows = rows.filter(function (r) { return !filter || r.type === filter; }).sort(function (a,b) { return b.date.localeCompare(a.date); });
+      el.innerHTML = rows.length ? rows.map(function (r) { return "<tr><td>" + fmtDate(r.date) + "</td><td><span class='badge " + (r.type === "Entrée" ? "available" : "late") + "'>" + esc(r.type) + "</span></td><td>" + esc(r.categorie) + "</td><td>" + esc(r.beneficiaire || r.libelle || "—") + "</td><td>" + esc(r.mode || "—") + "</td><td><strong>" + money(r.montant) + "</strong></td><td>" + esc(r.validePar || "—") + "</td></tr>"; }).join("") : emptyRow(7, "Aucune opération", "Les encaissements et dépenses apparaîtront ici.");
+      const thirdPartyEl = document.getElementById("treasury-third-party"); if (thirdPartyEl) thirdPartyEl.textContent = "Dont frais collectés pour tiers : " + money(thirdParty) + " (à reverser selon les dossiers).";
+    }
+
+    function renderSettings() {
+      document.getElementById("default-commission").value = data.settings.commission;
+      document.getElementById("grace-days").value = data.settings.graceDays;
+      document.getElementById("penalty-rate").value = data.settings.penaltyRate;
+      const company = data.settings.company || { name: "FoncierPro", logo: "" };
+      const companyName = document.getElementById("company-name");
+      if (companyName && document.activeElement !== companyName) companyName.value = company.name || "FoncierPro";
+      const logo = companyLogoDraft || company.logo || "";
+      const preview = document.getElementById("company-logo-preview"), empty = document.getElementById("company-logo-empty");
+      if (preview) { preview.hidden = !logo; preview.src = logo; }
+      if (empty) empty.hidden = !!logo;
+      updateStorageSummary();
+      renderCloudSettings();
+    }
+    function applyCompanyIdentity() {
+      const company = data.settings.company || { name: "FoncierPro", logo: "" };
+      const name = (company.name || "FoncierPro").trim() || "FoncierPro";
+      ["sidebar-company-name", "login-company-name", "top-company-name"].forEach(function (id) {
+        const node = document.getElementById(id); if (node) node.textContent = name;
+      });
+      ["sidebar-brand-mark", "login-brand-mark"].forEach(function (id) {
+        const node = document.getElementById(id); if (!node) return;
+        node.textContent = "";
+        if (company.logo) {
+          const img = document.createElement("img"); img.src = company.logo; img.alt = "Logo de " + name;
+          node.appendChild(img);
+        } else node.textContent = name.slice(0, 1).toUpperCase();
+      });
+    }
+    function previewCompanyLogo(event) {
+      const file = event.target.files && event.target.files[0]; if (!file) return;
+      if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        event.target.value = ""; return toast("Choisissez une image PNG, JPEG ou WebP de 2 Mo maximum.");
+      }
+      const reader = new FileReader();
+      reader.onload = function () { companyLogoDraft = String(reader.result || ""); renderSettings(); };
+      reader.onerror = function () { toast("Impossible de lire ce fichier image."); };
+      reader.readAsDataURL(file);
+    }
+    function saveCompanyIdentity() {
+      const name = document.getElementById("company-name").value.trim();
+      const existing = data.settings.company || { logo: "" };
+      data.settings.company = { name: name || "FoncierPro", logo: companyLogoDraft !== null ? companyLogoDraft : (existing.logo || "") };
+      companyLogoDraft = null;
+      const input = document.getElementById("company-logo-file"); if (input) input.value = "";
+      persist(); renderAll(); toast("Identité de la société enregistrée.");
+    }
+    function clearCompanyLogo() {
+      companyLogoDraft = "";
+      data.settings.company = { ...(data.settings.company || {}), logo: "" };
+      const input = document.getElementById("company-logo-file"); if (input) input.value = "";
+      persist(); renderAll(); toast("Logo retiré.");
+    }
+    function updateStorageSummary() {
+      const node = document.getElementById("storage-summary");
+      if (!node) return;
+      let size = 0;
+      try { size = new Blob([JSON.stringify(data)]).size; } catch (error) {}
+      node.textContent = data.parcelles.length + " parcelle(s), " + clientSummaries().length + " client(s), " + data.paiements.length + " paiement(s), " + data.echeances.length + " échéance(s), " + data.agents.length + " agent(s), " + data.commissions.length + " commission(s). Taille estimée : " + Math.max(1, Math.round(size / 1024)) + " Ko.";
+    }
+    function renderCloudSettings() {
+      const url = document.getElementById("cloud-url"), key = document.getElementById("cloud-key");
+      if (url && document.activeElement !== url) url.value = cloudConfig ? cloudConfig.url : "";
+      if (key && document.activeElement !== key) key.value = cloudConfig ? cloudConfig.key : "";
+      const summary = document.getElementById("cloud-summary");
+      if (summary) summary.textContent = currentUser ? "Connecté : " + currentUser.email + ". Synchronisation en temps réel activée." : cloudConfig ? "Projet configuré. Connectez-vous pour partager les données." : "Synchronisation non configurée : les données restent locales.";
+    }
+    async function configureCloud() {
+      const url = document.getElementById("cloud-url").value.trim().replace(/\/+$/, "");
+      const key = document.getElementById("cloud-key").value.trim();
+      if (!/^https:\/\/[^/]+\.supabase\.co$/i.test(url) || !key) return toast("Vérifiez l’URL et la clé publique Supabase.");
+      if (!window.supabase) return toast("La bibliothèque Supabase n’a pas chargé. Vérifiez votre connexion Internet.");
+      cloudConfig = { url: url, key: key };
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+      if (!initializeCloudClient()) return toast("Impossible de préparer la connexion Supabase.");
+      document.getElementById("auth-error").textContent = "";
+      document.getElementById("auth-gate").classList.add("open");
+      setSyncStatus("Connexion requise", "local");
+      await loadLoginDirectory();
+      renderCloudSettings();
+    }
+    async function loadLoginDirectory() {
+      const select = document.getElementById("auth-member");
+      if (!select || !supabaseClient) return;
+      select.innerHTML = "<option value=''>Chargement…</option>";
+      const result = await supabaseClient.functions.invoke(ADMIN_FUNCTION, { body: { action: "directory" } });
+      if (result.error || !result.data || result.data.error) { select.innerHTML = "<option value=''>Comptes indisponibles</option>"; return; }
+      select.innerHTML = "<option value=''>Sélectionnez votre nom</option>" + (result.data.users || []).map(u => "<option value='" + esc(u.login_id) + "'>" + esc(u.display_name) + "</option>").join("");
+    }
+    async function loginCloud(event) {
+      event.preventDefault();
+      if (!supabaseClient && !initializeCloudClient()) return showAuthError("Paramètres Supabase manquants. Configurez le projet dans Réglages.");
+      const loginId = document.getElementById("auth-member").value;
+      const password = document.getElementById("auth-password").value;
+      if (!loginId || !password) return showAuthError("Sélectionnez votre compte et saisissez votre mot de passe.");
+      const resolved = await supabaseClient.functions.invoke(ADMIN_FUNCTION, { body: { action: "resolve_login", login_id: loginId } });
+      if (resolved.error || !resolved.data || resolved.data.error || !resolved.data.email) return showAuthError("Compte introuvable ou désactivé.");
+      const result = await supabaseClient.auth.signInWithPassword({ email: resolved.data.email, password: password });
+      if (result.error) {
+        await supabaseClient.functions.invoke(ADMIN_FUNCTION, { body: { action: "login_failed", login_id: loginId } });
+        showAuthError("Connexion refusée. Vérifiez votre mot de passe."); return;
+      }
+      currentUser = result.data.user;
+      await supabaseClient.from("fp_audit_logs").insert({ actor_user_id: currentUser.id, action: "auth.login", details: { source: "foncierpro" } });
+      document.getElementById("auth-gate").classList.remove("open");
+      document.getElementById("auth-error").textContent = "";
+      setSyncStatus("Connecté · synchronisé", "online");
+      await openSharedWorkspace();
+    }
+    async function callAdminFunction(body) {
+      if (!supabaseClient || !currentUser) throw new Error("Connectez-vous à Supabase.");
+      const result = await supabaseClient.functions.invoke(ADMIN_FUNCTION, { body: body });
+      if (result.error) {
+        let message = result.error.message || "Erreur de la fonction d’administration.";
+        try { if (result.error.context && typeof result.error.context.json === "function") { const detail = await result.error.context.json(); message = detail.error || message; } } catch (_) {}
+        throw new Error(message);
+      }
+      if (result.data && result.data.error) throw new Error(result.data.error);
+      return result.data;
+    }
+    function setUserAdminMessage(message, isError) {
+      const node = document.getElementById("user-admin-message"); if (!node) return;
+      node.textContent = message || ""; node.style.color = isError ? "#a84343" : "#357257";
+    }
+    async function createTeamUser() {
+      if (currentRole !== "dg") return toast("Seul le DG peut créer des utilisateurs.");
+      const displayName = document.getElementById("new-user-name").value.trim();
+      const password = document.getElementById("new-user-password").value;
+      const role = document.getElementById("new-user-role").value;
+      if (displayName.length < 2 || password.length < 10) return setUserAdminMessage("Renseignez un nom (2 caractères minimum) et un mot de passe de 10 caractères minimum.", true);
+      const button = document.getElementById("create-user-button"); button.disabled = true; button.textContent = "Création…";
+      try {
+        await callAdminFunction({ action: "create", display_name: displayName, password: password, role: role });
+        setUserAdminMessage("Compte créé. Communiquez le mot de passe initial à son titulaire de manière confidentielle.");
+        document.getElementById("new-user-name").value = ""; document.getElementById("new-user-password").value = "";
+        await loadTeamUsers();
+      } catch (error) { setUserAdminMessage(error.message || "Impossible d’inviter cet utilisateur.", true); }
+      finally { button.disabled = false; button.textContent = "＋ Créer le compte"; }
+    }
+    async function loadTeamUsers() {
+      if (currentRole !== "dg") return;
+      const tbody = document.getElementById("team-users-body"); if (!tbody) return;
+      tbody.innerHTML = "<tr><td colspan='5' class='empty'>Chargement des utilisateurs…</td></tr>";
+      try {
+        const result = await callAdminFunction({ action: "list" });
+        const users = result.users || [];
+        tbody.innerHTML = users.length ? users.map(function (u) {
+          const roleLabel = u.role === "dg" ? "DG" : u.role === "gestionnaire" ? "Gestionnaire" : u.role === "secretaire" ? "Secrétaire" : "Caissier / Caissière";
+          const status = u.active ? "Actif" : "Suspendu";
+          return "<tr><td>" + esc(u.display_name || "—") + (u.user_id === currentUser.id ? " <span class='badge'>Vous</span>" : "") + "</td><td>" + esc(u.login_id || "—") + "</td><td>" + esc(roleLabel) + "</td><td><span class='badge " + (u.active ? "available" : "late") + "'>" + status + "</span></td><td>" + (u.user_id === currentUser.id ? "—" : "<button class='button small' onclick='toggleTeamUser(&quot;" + esc(u.user_id) + "&quot;, " + (!u.active) + ")'>" + (u.active ? "Suspendre" : "Réactiver") + "</button>") + "</td></tr>";
+        }).join("") : "<tr><td colspan='5' class='empty'>Aucun utilisateur enregistré.</td></tr>";
+      } catch (error) { tbody.innerHTML = "<tr><td colspan='5' class='empty'>" + esc(error.message || "Erreur de chargement") + "</td></tr>"; }
+    }
+    async function loadAuditLogs() {
+      if (currentRole !== "dg") return;
+      const tbody = document.getElementById("audit-logs-body"); if (!tbody) return;
+      tbody.innerHTML = "<tr><td colspan='5' class='empty'>Chargement…</td></tr>";
+      try {
+        const result = await callAdminFunction({ action: "logs" });
+        const logs = result.logs || [];
+        tbody.innerHTML = logs.length ? logs.map(function (log) {
+          const when = log.created_at ? new Date(log.created_at).toLocaleString("fr-FR") : "—";
+          const actionLabels = { "auth.login": "Connexion", "auth.logout": "Déconnexion", "auth.login_failed": "Échec de connexion", "user.create": "Création utilisateur", "user.activate": "Réactivation compte", "user.suspend": "Suspension compte", "insert": "Création", "update": "Modification", "delete": "Suppression" };
+          return "<tr><td>" + esc(when) + "</td><td>" + esc(log.actor_name || "—") + "</td><td>" + esc(actionLabels[log.action] || log.action) + "</td><td>" + esc(log.table_name || "—") + "</td><td>" + esc(log.row_id || log.target_user_id || "—") + "</td></tr>";
+        }).join("") : "<tr><td colspan='5' class='empty'>Aucune activité enregistrée.</td></tr>";
+      } catch (error) { tbody.innerHTML = "<tr><td colspan='5' class='empty'>" + esc(error.message || "Erreur de chargement") + "</td></tr>"; }
+    }
+    async function toggleTeamUser(userId, active) {
+      if (currentRole !== "dg") return;
+      const verb = active ? "réactiver" : "suspendre";
+      if (!confirm("Voulez-vous " + verb + " ce compte ?")) return;
+      try { await callAdminFunction({ action: "set_active", user_id: userId, active: active }); setUserAdminMessage("Statut du compte mis à jour."); await loadTeamUsers(); }
+      catch (error) { setUserAdminMessage(error.message || "Modification impossible.", true); }
+    }
+    function openPasswordModal(force) {
+      if (!currentUser || !supabaseClient) return toast("Connectez-vous à votre compte pour modifier le mot de passe.");
+      if (force) mustSetPassword = true;
+      const body = "<div class='notice'>Choisissez un mot de passe personnel d’au moins 10 caractères. Ne le partagez avec personne.</div><div class='form-grid'><div class='field full'><label for='new-password'>Nouveau mot de passe</label><input id='new-password' type='password' minlength='10' autocomplete='new-password' required></div><div class='field full'><label for='confirm-password'>Confirmer le mot de passe</label><input id='confirm-password' type='password' minlength='10' autocomplete='new-password' required></div></div>";
+      openModal(force ? "Définir votre mot de passe" : "Modifier mon mot de passe", body, async function () {
+        const password = document.getElementById("new-password").value;
+        const confirmPassword = document.getElementById("confirm-password").value;
+        if (password.length < 10) return toast("Le mot de passe doit contenir au moins 10 caractères.");
+        if (password !== confirmPassword) return toast("Les deux mots de passe ne correspondent pas.");
+        const update = await supabaseClient.auth.updateUser({ password: password, data: { password_setup_required: false } });
+        if (update.error) return toast("Modification impossible : " + update.error.message);
+        currentUser = update.data.user || currentUser;
+        mustSetPassword = false;
+        closeModal(); toast("Votre mot de passe a été mis à jour.");
+      }, "Enregistrer le mot de passe");
+    }
+    function showAuthError(message) {
+      document.getElementById("auth-error").textContent = message || "Connexion impossible.";
+    }
+    async function useLocalMode() {
+      if (currentUser && supabaseClient) {
+        await supabaseClient.auth.signOut();
+        currentUser = null; currentRole = "local"; currentMemberName = "Mode local";
+      }
+      if (realtimeChannel && supabaseClient) {
+        await supabaseClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      document.getElementById("auth-gate").classList.remove("open");
+      setSyncStatus("Enregistrement local actif", "local");
+      applyRolePermissions(); renderAll();
+    }
+    async function logoutCloud() {
+      if (!supabaseClient) return;
+      if (currentUser) await supabaseClient.from("fp_audit_logs").insert({ actor_user_id: currentUser.id, action: "auth.logout", details: { source: "foncierpro" } });
+      await supabaseClient.auth.signOut();
+      currentUser = null; currentRole = "local"; currentMemberName = "Mode local";
+      if (realtimeChannel) {
+        await supabaseClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      document.getElementById("auth-gate").classList.add("open");
+      setSyncStatus("Connexion requise", "local");
+      applyRolePermissions();
+    }
+    async function disconnectCloud() {
+      if (currentUser && supabaseClient) await supabaseClient.auth.signOut();
+      if (realtimeChannel && supabaseClient) await supabaseClient.removeChannel(realtimeChannel);
+      currentUser = null; currentRole = "local"; currentMemberName = "Mode local"; realtimeChannel = null; supabaseClient = null; cloudConfig = null;
+      localStorage.removeItem(CLOUD_CONFIG_KEY);
+      document.getElementById("auth-gate").classList.remove("open");
+      setSyncStatus("Enregistrement local actif", "local");
+      applyRolePermissions(); renderCloudSettings(); renderAll();
+      toast("Le partage est désactivé sur cet appareil. Les données cloud restent intactes.");
+    }
+    async function readCloudSnapshot() {
+      const snapshot = { settings: null };
+      let count = 0;
+      for (const pair of CLOUD_COLLECTIONS) {
+        if (currentRole === "caissiere" && !["fp_parcelles", "fp_paiements", "fp_echeances"].includes(pair[0])) { snapshot[pair[1]] = []; continue; }
+        const response = await supabaseClient.from(pair[0]).select("id,payload");
+        if (response.error) throw response.error;
+        snapshot[pair[1]] = (response.data || []).map(function (row) { return row.payload; });
+        count += snapshot[pair[1]].length;
+      }
+      if (currentRole === "caissiere") snapshot.settings = clone(defaults.settings);
+      else {
+        const settingsResponse = await supabaseClient.from("fp_settings").select("payload").eq("id", "main").maybeSingle();
+        if (settingsResponse.error) throw settingsResponse.error;
+        snapshot.settings = settingsResponse.data ? settingsResponse.data.payload : null;
+      }
+      rememberRemote(snapshot);
+      return { snapshot: snapshot, count: count + (currentRole === "caissiere" ? 0 : (snapshot.settings ? 1 : 0)) };
+    }
+    async function writeCloudSnapshot() {
+      const now = new Date().toISOString();
+      for (const pair of CLOUD_COLLECTIONS) {
+        const table = pair[0];
+        if (currentRole === "caissiere" && !["fp_parcelles", "fp_paiements", "fp_echeances"].includes(table)) continue;
+        const changed = (data[pair[1]] || []).filter(function (it) { return cloudKnown[table + ":" + it.id] !== stable(it); });
+        if (!changed.length) continue;
+        const rows = changed.map(function (item) { return { id: String(item.id), payload: item, updated_at: now }; });
+        if (currentRole === "caissiere" && ["fp_parcelles", "fp_echeances"].includes(table)) {
+          for (const row of rows) {
+            const update = await supabaseClient.from(table).update({ payload: row.payload, updated_at: now }).eq("id", row.id);
+            if (update.error) throw update.error;
+          }
+        } else if (currentRole === "caissiere" && table === "fp_paiements") {
+          const insert = await supabaseClient.from(table).insert(rows);
+          if (insert.error) throw insert.error;
+        } else {
+          const upsert = await supabaseClient.from(table).upsert(rows, { onConflict: "id" });
+          if (upsert.error) throw upsert.error;
+        }
+        changed.forEach(function (it) { cloudKnown[table + ":" + it.id] = stable(it); });
+      }
+      if (currentRole !== "caissiere" && cloudKnown["fp_settings:main"] !== stable(data.settings)) {
+        const settings = await supabaseClient.from("fp_settings").upsert({ id: "main", payload: data.settings, updated_at: now }, { onConflict: "id" });
+        if (settings.error) throw settings.error;
+        cloudKnown["fp_settings:main"] = stable(data.settings);
+      }
+    }
+    async function openSharedWorkspace() {
+      if (!supabaseClient || !currentUser) return;
+      setSyncStatus("Vérification des autorisations…", "working");
+      try {
+        const memberResult = await supabaseClient.from("fp_members").select("role,display_name,active").eq("user_id", currentUser.id).maybeSingle();
+        if (memberResult.error) throw memberResult.error;
+        if (!memberResult.data || memberResult.data.active === false || !["dg", "gestionnaire", "secretaire", "caissiere"].includes(memberResult.data.role)) throw new Error("Ce compte n’est pas autorisé. Demandez au DG de vous inviter dans FoncierPro.");
+        currentRole = memberResult.data.role;
+        currentMemberName = memberResult.data.display_name || currentUser.email || currentRole;
+        const avatar = document.getElementById("user-avatar"); if (avatar) avatar.textContent = currentRole === "dg" ? "DG" : currentRole === "gestionnaire" ? "G" : currentRole === "secretaire" ? "S" : "C";
+        const remote = await readCloudSnapshot();
+        if (remote.count === 0 && currentRole === "caissiere") throw new Error("L’espace partagé ne contient pas encore de données. Demandez au DG de terminer l’initialisation.");
+        if (remote.count === 0) {
+          // Ne jamais pousser les exemples ou anciennes données locales dans un espace cloud vide.
+          // Une copie de secours est conservée dans le navigateur avant de repartir à zéro.
+          try {
+            localStorage.setItem(STORAGE_KEY + ".before-cloud", JSON.stringify(data));
+            localStorage.setItem(STORAGE_KEY + ".demo-backup", JSON.stringify(data));
+          } catch (backupError) {
+            throw new Error("Impossible de sauvegarder les anciennes données locales : " + (backupError.message || backupError));
+          }
+          data = {
+            ...clone(defaults),
+            settings: { ...defaults.settings, ...(data.settings || {}) },
+            parcelles: [], agents: [], paiements: [], commissions: [], echeances: [],
+            frais: [], formalites: [], contributions: [], contributionPayments: [], feePayments: [], treasuryMovements: []
+          };
+          cloudHydrating = true;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          lastSaved = JSON.stringify(data);
+          await writeCloudSnapshot();
+          cloudHydrating = false;
+          toast("Espace Supabase initialisé proprement : aucune donnée de démonstration n’a été envoyée.");
+        } else {
+          localStorage.setItem(STORAGE_KEY + ".before-cloud", JSON.stringify(data));
+          data = { ...clone(defaults), ...remote.snapshot, settings: { ...defaults.settings, ...(remote.snapshot.settings || {}) } };
+        }
+        cloudHydrating = true;
+        renderAll();
+        cloudHydrating = false;
+        subscribeToCloudChanges();
+        setSyncStatus("Connecté · " + (currentRole === "dg" ? "DG" : currentRole === "gestionnaire" ? "Gestionnaire" : currentRole === "secretaire" ? "Secrétaire" : "Caissière"), "online");
+        renderCloudSettings(); applyRolePermissions();
+        if (currentRole === "dg") loadTeamUsers();
+        if (currentUser.user_metadata && currentUser.user_metadata.password_setup_required) openPasswordModal(true);
+      } catch (error) {
+        cloudHydrating = false;
+        setSyncStatus("Erreur de synchronisation", "local");
+        showAuthError("Compte non autorisé ou tables non prêtes. Exécutez le script SQL, ajoutez ce compte à fp_members, puis reconnectez-vous. " + (error.message || ""));
+        document.getElementById("auth-gate").classList.add("open");
+      }
+    }
+    function subscribeToCloudChanges() {
+      if (realtimeChannel && supabaseClient) supabaseClient.removeChannel(realtimeChannel);
+      const handleChange = function () {
+          if (cloudSyncing || cloudDirty) { cloudRefreshPending = true; return; }
+          clearTimeout(cloudRefreshTimer); cloudRefreshTimer = setTimeout(refreshFromCloud, 400);
+        };
+      let channel = supabaseClient.channel("foncierpro-shared-data");
+      CLOUD_COLLECTIONS.concat([["fp_settings", "settings"]]).forEach(function (pair) {
+        if (currentRole === "caissiere" && !["fp_parcelles", "fp_paiements", "fp_echeances"].includes(pair[0])) return;
+        channel = channel.on("postgres_changes", { event: "*", schema: "public", table: pair[0] }, handleChange);
+      });
+      realtimeChannel = channel.subscribe(function (status) {
+          if (status === "SUBSCRIBED") setSyncStatus("Connecté · synchronisé", "online");
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setSyncStatus("Connexion instable", "working");
+        });
+    }
+    async function refreshFromCloud() {
+      if (cloudSyncing || cloudDirty) { cloudRefreshPending = true; return; }
+      cloudRefreshPending = false;
+      if (!currentUser || !supabaseClient || cloudHydrating) return;
+      try {
+        const remote = await readCloudSnapshot();
+        if (!remote.count) return;
+        cloudHydrating = true;
+        data = { ...clone(defaults), ...remote.snapshot, settings: { ...defaults.settings, ...(remote.snapshot.settings || {}) } };
+        renderAll();
+        cloudHydrating = false;
+        setSyncStatus("Connecté · synchronisé", "online");
+        renderCloudSettings();
+      } catch (error) {
+        cloudHydrating = false;
+        setSyncStatus("Synchronisation interrompue", "working");
+      }
+    }
+    async function syncToCloud() {
+      if (!currentUser || !supabaseClient) return;
+      if (cloudSyncing) { cloudResyncPending = true; return; }
+      cloudSyncing = true;
+      cloudDirty = false;
+      try {
+        await writeCloudSnapshot();
+        setSyncStatus("Connecté · synchronisé", "online");
+      } catch (error) {
+        setSyncStatus("Échec de synchronisation", "working");
+        toast("La modification est conservée localement, mais n’a pas pu être partagée.");
+      } finally {
+        cloudSyncing = false;
+        if (cloudRefreshPending) await refreshFromCloud();
+        if (cloudResyncPending) {
+          cloudResyncPending = false;
+          scheduleCloudSync();
+        }
+      }
+    }
+    function openModal(title, body, onSave, saveLabel) {
+      const root = document.getElementById("modal-root");
+      root.innerHTML = "<div class='modal-backdrop open' id='active-backdrop'><div class='modal' role='dialog' aria-modal='true' aria-label='" + esc(title) + "'><div class='modal-head'><h2>" + esc(title) + "</h2><button class='button icon' aria-label='Fermer' onclick='closeModal()'>×</button></div><div class='modal-body'>" + body + "</div><div class='modal-foot'><button class='button' onclick='closeModal()'>Annuler</button><button class='button primary' id='modal-save'>" + esc(saveLabel || "Enregistrer") + "</button></div></div></div>";
+      document.getElementById("active-backdrop").addEventListener("click", function (event) { if (event.target.id === "active-backdrop") closeModal(); });
+      document.getElementById("modal-save").addEventListener("click", onSave);
+      document.removeEventListener("keydown", escapeModal); document.addEventListener("keydown", escapeModal);
+      const first = root.querySelector("input,select,textarea,button"); if (first) first.focus();
+    }
+    function escapeModal(event) { if (event.key === "Escape") closeModal(); }
+    function closeModal() {
+      if (mustSetPassword) { toast("Vous devez définir votre mot de passe avant de continuer."); return; }
+      document.removeEventListener("keydown", escapeModal); document.getElementById("modal-root").innerHTML = "";
+    }
+    function field(id, label, type, attrs, value) { return "<div class='field'><label for='" + id + "'>" + label + "</label><input id='" + id + "' type='" + (type || "text") + "' " + (attrs || "") + " value='" + esc(value || "") + "'></div>"; }
+    function openClientAssignmentModal(parcelId) {
+      if (currentRole === "caissiere") return toast("Cette action est réservée au Gestionnaire et au DG.");
+      const p = parcel(parcelId); if (!p) return toast("Parcelle introuvable.");
+      const body = "<div class='notice'>Renseignez l’acquéreur pour réserver le lot. La convention sera générée juste après l’enregistrement.</div><div class='form-grid'>" +
+        field("client-name", "Nom complet du client *", "text", "required", p.client) +
+        field("client-phone", "Téléphone", "tel", "placeholder='Ex. +229 …'", p.telephone) +
+        field("client-piece", "Pièce d’identité (CNI / CIP / passeport)", "text", "placeholder='Numéro de pièce'", p.piece) +
+        field("client-email", "E-mail", "email", "placeholder='client@exemple.com'", p.email) +
+        field("client-address", "Adresse / quartier", "text", "placeholder='Ville, quartier…'", p.adresse) + "</div>";
+      openModal("Client · " + p.site + " · " + p.lot, body, function () {
+        const name = document.getElementById("client-name").value.trim();
+        if (!name) return toast("Indiquez le nom complet de l’acquéreur.");
+        p.client = name;
+        p.telephone = document.getElementById("client-phone").value.trim();
+        p.piece = document.getElementById("client-piece").value.trim();
+        p.email = document.getElementById("client-email").value.trim();
+        p.adresse = document.getElementById("client-address").value.trim();
+        p.statut = Number(p.paye || 0) >= Number(p.prix || 0) ? "Vendue" : "Réservée";
+        p.conventionRef = p.conventionRef || "CONV-" + new Date().getFullYear() + "-" + String(data.parcelles.indexOf(p) + 1).padStart(4, "0");
+        p.conventionDate = p.conventionDate || today();
+        closeModal(); renderAll(); toast("Client enregistré · parcelle réservée."); printConvention(p.id);
+      }, "Enregistrer & convention");
+    }
+    function openAgentModal(agentId) {
+      const a = agentId ? agent(agentId) : null;
+      const body = "<div class='form-grid'>" +
+        field("a-name", "Nom complet *", "text", "required", a && a.nom) +
+        field("a-phone", "Téléphone", "tel", "placeholder='Ex. +229 …'", a && a.telephone) +
+        field("a-email", "Adresse e-mail", "email", "placeholder='agent@exemple.com'", a && a.email) +
+        field("a-rate", "Taux de commission (%) *", "number", "required min='0' max='100' step='.1'", a ? a.taux : data.settings.commission) +
+        field("a-address", "Adresse / quartier", "text", "placeholder='Ville, quartier…'", a && a.adresse) +
+        field("a-code", "Code / matricule agent", "text", "placeholder='Facultatif'", a && a.matricule) +
+        "<div class='field full'><label for='a-notes'>Notes</label><textarea id='a-notes' placeholder='Informations complémentaires'>" + esc(a && a.notes || "") + "</textarea></div></div>";
+      openModal(a ? "Modifier l’agent · " + a.nom : "Ajouter un agent commercial", body, function () {
+        const name = document.getElementById("a-name").value.trim(), rate = Number(document.getElementById("a-rate").value);
+        if (!name || !Number.isFinite(rate) || rate < 0 || rate > 100) return toast("Vérifiez le nom et le taux de commission.");
+        const values = {
+          nom: name, telephone: document.getElementById("a-phone").value.trim(),
+          email: document.getElementById("a-email").value.trim(), taux: rate,
+          adresse: document.getElementById("a-address").value.trim(),
+          matricule: document.getElementById("a-code").value.trim(),
+          notes: document.getElementById("a-notes").value.trim()
+        };
+        if (a) {
+          Object.assign(a, values);
+          // Le nouveau taux s'applique aux prochains paiements ; l'historique des commissions reste inchangé.
+        } else data.agents.push({ id: newId("agent"), ...values });
+        closeModal(); renderAll(); toast(a ? "Informations de l’agent modifiées." : "Agent ajouté manuellement.");
+      }, a ? "Enregistrer les modifications" : "Ajouter l’agent");
+    }
+    function renderAgents() {
+      const el = document.getElementById("agents-list");
+      if (!el) return;
+      el.innerHTML = data.agents.length ? data.agents.map(function (a) {
+        const assigned = data.parcelles.filter(function (p) { return p.agentId === a.id; }).length;
+        const earned = data.commissions.filter(function (c) { return c.agentId === a.id; }).reduce(function (sum, c) { return sum + Number(c.montant || 0); }, 0);
+        return "<article class='client-card'><div style='display:flex;justify-content:space-between;gap:10px;align-items:flex-start'><div><h3>" + esc(a.nom) + "</h3><div class='client-meta'>" + esc(a.telephone || "Téléphone non renseigné") + (a.email ? " · " + esc(a.email) : "") + "</div></div><button class='button small quiet' onclick='openAgentModal(\"" + esc(a.id) + "\")'>Modifier</button></div><div class='client-numbers'><div><span>Commission</span><strong>" + esc(a.taux) + "%</strong></div><div><span>Parcelles attribuées</span><strong>" + assigned + "</strong></div><div><span>Commissions cumulées</span><strong>" + money(earned) + "</strong></div></div>" + (a.matricule ? "<div class='sub'>Matricule : " + esc(a.matricule) + "</div>" : "") + (a.adresse ? "<div class='sub'>Adresse : " + esc(a.adresse) + "</div>" : "") + "</article>";
+      }).join("") : "<div class='empty'><strong>Aucun agent enregistré</strong>Utilisez « Nouvel agent » pour ajouter votre équipe manuellement.</div>";
+    }
+    function openPaymentModal(parcelId, installmentId) {
+      const p = parcel(parcelId);
+      if (!p) return toast("Parcelle introuvable.");
+      const inst = installmentId ? data.echeances.find(function (e) { return e.id === installmentId; }) : null;
+      const max = inst ? Number(inst.montant) - Number(inst.paye) : remaining(p);
+      if (max <= 0) return toast("Cette parcelle est déjà soldée.");
+      const client = p.client || "";
+      const cashier = currentRole === "caissiere";
+      const body = "<div class='notice'>Lot <strong>" + esc(p.site + " · " + p.lot) + "</strong> — reste à payer : <strong>" + money(remaining(p)) + "</strong>" + (inst ? " · échéance du " + fmtDate(inst.date) + " : " + money(max) : "") + "</div><input type='hidden' id='pay-parcel' value='" + esc(parcelId) + "'><input type='hidden' id='pay-installment' value='" + esc(installmentId || "") + "'><div class='form-grid'>" +
+        field("pay-client", "Nom complet du client *", "text", "required", client) + field("pay-amount", "Montant reçu (FCFA) *", "number", "required min='1' max='" + max + "'") +
+        (cashier ? "" : field("pay-phone", "Téléphone", "tel", "placeholder='Ex. +229 …'", p.telephone) + field("pay-id", "Pièce d’identité (CNI / CIP / passeport)", "text", "placeholder='Numéro de pièce'", p.piece) + field("pay-address", "Adresse / quartier", "text", "placeholder='Ville, quartier…'", p.adresse) + field("pay-email", "E-mail", "email", "placeholder='client@exemple.com'", p.email)) +
+        "<div class='field'><label for='pay-mode'>Mode de paiement</label><select id='pay-mode'><option>Espèces</option><option>Mobile Money</option><option>Virement</option><option>Chèque</option></select></div>" +
+        field("pay-date", "Date du versement", "date", "", today()) +
+        (cashier ? "" : "<div class='field'><label for='pay-agent'>Agent commercial</label><select id='pay-agent'><option value=''>Aucun agent</option>" + data.agents.map(function (a) { return "<option value='" + esc(a.id) + "' " + (p.agentId === a.id ? "selected" : "") + ">" + esc(a.nom + " (" + a.taux + "%)") + "</option>"; }).join("") + "</select></div>") +
+        field("pay-note", "Note / nature", "text", "placeholder='Acompte, mensualité…'", inst ? "Mensualité #" + inst.numero : "Versement") + "</div>";
+      openModal("Enregistrer un versement", body, function () {
+        const amount = Number(document.getElementById("pay-amount").value), name = document.getElementById("pay-client").value.trim();
+        if (!name || !Number.isFinite(amount) || amount <= 0 || amount > max) return toast("Montant invalide ou supérieur au solde.");
+        const agentId = currentRole === "caissiere" ? "" : document.getElementById("pay-agent").value;
+        if (currentRole !== "caissiere") {
+          if (agentId) p.agentId = agentId;
+          p.client = name;
+          p.telephone = document.getElementById("pay-phone").value.trim();
+          p.piece = document.getElementById("pay-id").value.trim();
+          p.adresse = document.getElementById("pay-address").value.trim();
+          p.email = document.getElementById("pay-email").value.trim();
+        }
+        const payment = { id: newId("pay"), ref: nextReceiptRef(), parcelleId: p.id, client: name, montant: amount, mode: document.getElementById("pay-mode").value, date: document.getElementById("pay-date").value || today(), note: document.getElementById("pay-note").value.trim(), recordedBy: currentMemberName || (currentUser && currentUser.email) || "Utilisateur" };
+        p.paye = Number(p.paye || 0) + amount;
+        p.statut = p.paye >= p.prix ? "Vendue" : "Réservée";
+        payment.echeanceId = inst ? inst.id : "";
+        data.paiements.push(payment);
+        const a = agent(p.agentId);
+        if (currentRole !== "caissiere" && a && Number(a.taux) > 0) data.commissions.push({ id: newId("com"), paiementId: payment.id, parcelleId: p.id, agentId: a.id, base: amount, taux: Number(a.taux), montant: Math.round(amount * Number(a.taux) / 100), statut: "À payer", date: payment.date });
+        if (inst) { inst.paye = Number(inst.paye || 0) + amount; }
+        closeModal(); renderAll(); toast("Versement enregistré · " + payment.ref); printReceipt(payment.id);
+      }, "Enregistrer & reçu");
+    }
+    function openScheduleModal() {
+      const eligible = data.parcelles.filter(function (p) { return remaining(p) > 0; });
+      if (!eligible.length) return toast("Aucune parcelle avec un solde restant.");
+      const body = "<div class='form-grid'><div class='field full'><label for='s-parcel'>Parcelle *</label><select id='s-parcel'>" + eligible.map(function (p) { return "<option value='" + esc(p.id) + "'>" + esc(p.site + " · " + p.lot + " · reste " + money(remaining(p))) + "</option>"; }).join("") + "</select></div>" +
+        field("s-client", "Nom du client *", "text", "required", eligible[0].client) + field("s-months", "Nombre de mensualités *", "number", "required min='1' max='120' value='12'") +
+        field("s-start", "Première échéance *", "date", "required", nextMonth()) + field("s-grace", "Délai de grâce (jours)", "number", "min='0'", data.settings.graceDays) +
+        field("s-penalty", "Pénalité sur impayé (%)", "number", "min='0' step='.1'", data.settings.penaltyRate) + "</div>";
+      openModal("Créer un échéancier", body, function () {
+        const p = parcel(document.getElementById("s-parcel").value), name = document.getElementById("s-client").value.trim(), months = Number(document.getElementById("s-months").value), start = document.getElementById("s-start").value;
+        if (!p || !name || months < 1 || !start) return toast("Vérifiez les informations de l’échéancier.");
+        if (data.echeances.some(function (e) { return e.parcelleId === p.id && e.etat !== "PAYEE"; })) return toast("Un échéancier non soldé existe déjà pour ce lot.");
+        const balance = remaining(p), base = Math.floor(balance / months), grace = Number(document.getElementById("s-grace").value || 0), penaltyRate = Number(document.getElementById("s-penalty").value || 0);
+        p.client = name; p.statut = "Réservée";
+        let assigned = 0;
+        for (let i = 0; i < months; i++) {
+          const due = addMonths(start, i);
+          const amount = i === months - 1 ? balance - assigned : base; assigned += amount;
+          data.echeances.push({ id: newId("ech"), parcelleId: p.id, client: name, numero: i + 1, date: ymd(due), montant: amount, paye: 0, penaliteRate: penaltyRate, graceDays: grace });
+        }
+        closeModal(); renderAll(); toast("Échéancier créé · " + months + " mensualité(s).");
+      });
+    }
+    function payInstallment(id) {
+      const e = data.echeances.find(function (item) { return item.id === id; });
+      if (e) openPaymentModal(e.parcelleId, e.id);
+    }
+    function markCommissionPaid(id) {
+      const c = data.commissions.find(function (item) { return item.id === id; });
+      if (c) { c.statut = "Payée"; persist(); renderCommissions(); toast("Commission marquée comme payée."); }
+    }
+    async function removeParcelRecords(ids) {
+      const idSet = new Set(ids);
+      const paymentIds = new Set(data.paiements.filter(function (pay) { return idSet.has(pay.parcelleId); }).map(function (pay) { return pay.id; }));
+      const commissionIds = data.commissions.filter(function (c) { return idSet.has(c.parcelleId) || paymentIds.has(c.paiementId); }).map(function (c) { return c.id; });
+      const installmentIds = data.echeances.filter(function (e) { return idSet.has(e.parcelleId); }).map(function (e) { return e.id; });
+
+      if (currentUser && supabaseClient) {
+        try {
+          const removals = [
+            ["fp_parcelles", Array.from(idSet)],
+            ["fp_paiements", Array.from(paymentIds)],
+            ["fp_commissions", commissionIds],
+            ["fp_echeances", installmentIds],
+            ["fp_frais", data.frais.filter(function (f) { return idSet.has(f.parcelleId); }).map(function (f) { return f.id; })],
+            ["fp_fee_payments", data.feePayments.filter(function (pay) { const fee = data.frais.find(function (f) { return f.id === pay.fraisId; }); return fee && idSet.has(fee.parcelleId); }).map(function (pay) { return pay.id; })],
+            ["fp_formalites", data.formalites.filter(function (f) { return idSet.has(f.parcelleId); }).map(function (f) { return f.id; })]
+          ];
+          for (const item of removals) {
+            if (!item[1].length) continue;
+            const result = await supabaseClient.from(item[0]).delete().in("id", item[1]);
+            if (result.error) throw result.error;
+          }
+        } catch (error) {
+          toast("Suppression non effectuée dans l’espace partagé. Vérifiez la connexion puis réessayez.");
+          return false;
+        }
+      }
+
+      data.parcelles = data.parcelles.filter(function (p) { return !idSet.has(p.id); });
+      data.paiements = data.paiements.filter(function (pay) { return !idSet.has(pay.parcelleId); });
+      data.commissions = data.commissions.filter(function (c) { return !idSet.has(c.parcelleId) && !paymentIds.has(c.paiementId); });
+      data.echeances = data.echeances.filter(function (e) { return !idSet.has(e.parcelleId); });
+      const feeIds = new Set(data.frais.filter(function (f) { return idSet.has(f.parcelleId); }).map(function (f) { return f.id; }));
+      data.frais = data.frais.filter(function (f) { return !idSet.has(f.parcelleId); });
+      data.feePayments = data.feePayments.filter(function (p) { return !feeIds.has(p.fraisId); });
+      data.formalites = data.formalites.filter(function (f) { return !idSet.has(f.parcelleId); });
+      return true;
+    }
+
+    async function deleteParcel(id) {
+      if (currentUser && currentRole !== "dg") return toast("Seul le compte DG peut supprimer une parcelle.");
+      const p = parcel(id);
+      if (!p) return toast("Parcelle introuvable.");
+      const label = p.lot || p.numero || id;
+      if (!confirm("Supprimer définitivement la parcelle " + label + " ?\n\nLes paiements, commissions et échéances associés seront également supprimés. Cette action est irréversible.")) return;
+      const ok = await removeParcelRecords([id]);
+      if (!ok) return;
+      renderAll();
+      toast("Parcelle supprimée.");
+    }
+    function saveSettings() {
+      const rate = Number(document.getElementById("default-commission").value), days = Number(document.getElementById("grace-days").value), penalty = Number(document.getElementById("penalty-rate").value);
+      if (rate < 0 || rate > 100 || days < 0 || penalty < 0) return toast("Vérifiez les valeurs des réglages.");
+      data.settings = { ...data.settings, commission: rate, graceDays: days, penaltyRate: penalty };
+      persist(); toast("Réglages enregistrés.");
+    }
+
+    function cancelBtn(pay) {
+      return pay.annule ? "<span class='badge late' title='" + esc(pay.annuleMotif || "") + "'>Annulé</span>" : "<button class='button small danger' onclick=\"cancelPayment('" + pay.id + "')\">Annuler</button>";
+    }
+    function cancelPayment(id) {
+      const pay = data.paiements.find(function (x) { return x.id === id; });
+      if (!pay || pay.annule) return;
+      const motif = prompt("Motif de l’annulation du reçu " + pay.ref + " (" + money(pay.montant) + ") :");
+      if (motif === null) return;
+      if (!motif.trim()) return toast("Un motif est obligatoire pour annuler un versement.");
+      pay.annule = true; pay.annuleMotif = motif.trim(); pay.annuleDate = today();
+      const p = parcel(pay.parcelleId);
+      if (p) {
+        p.paye = Math.max(0, Number(p.paye || 0) - Number(pay.montant));
+        p.statut = p.paye >= Number(p.prix || 0) ? "Vendue" : (p.client || p.paye > 0 ? "Réservée" : "Disponible");
+      }
+      if (pay.echeanceId) { const e = data.echeances.find(function (x) { return x.id === pay.echeanceId; }); if (e) e.paye = Math.max(0, Number(e.paye || 0) - Number(pay.montant)); }
+      data.commissions.forEach(function (c) {
+        if (c.paiementId !== pay.id) return;
+        if (c.statut === "À payer") c.statut = "Annulée"; else c.note = "Commission déjà versée : à régulariser avec l’agent";
+      });
+      renderAll(); toast("Versement annulé · " + pay.ref + ". Le solde du lot a été recalculé.");
+    }
+    function relanceBtn(e) {
+      return e.etat === "EN_RETARD" ? " <button class='button small' onclick=\"relanceWhatsApp('" + e.id + "')\">Relancer</button>" : "";
+    }
+    function relanceWhatsApp(id) {
+      const e = data.echeances.find(function (x) { return x.id === id; }); if (!e) return;
+      const p = parcel(e.parcelleId) || {};
+      const left = Math.max(0, Number(e.montant) - Number(e.paye || 0));
+      const company = (data.settings.company && data.settings.company.name) || "FoncierPro";
+      const msg = "Bonjour " + (e.client || "") + ", l’échéance n°" + e.numero + " du " + fmtDate(e.date) + " pour le lot " + (p.lot || "") + " (" + (p.site || "") + ") reste impayée : " + money(left) + (e.penalite ? " + pénalité de retard " + money(e.penalite) : "") + ". Merci de régulariser dès que possible. — " + company;
+      let num = String(p.telephone || "").replace(/\D/g, "").replace(/^00/, "");
+      if (!num) return toast("Aucun numéro de téléphone pour ce client.");
+      if (!num.startsWith("229") && num.length <= 10) num = "229" + num;
+      window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    }
+    function csvCell(v) {
+      let t = String(v == null ? "" : v);
+      if (/^[=+\-@]/.test(t)) t = "'" + t;
+      return '"' + t.replace(/"/g, '""') + '"';
+    }
+    function exportCSV(type) {
+      let head, rows;
+      if (type === "tresorerie") {
+        head = ["Date", "Type", "Catégorie", "Libellé", "Bénéficiaire", "Mode", "Montant FCFA"];
+        rows = [];
+        data.paiements.filter(function (p) { return !p.annule; }).forEach(function (p) { rows.push([p.date, "Entrée", "Vente parcelle", "Paiement parcelle", p.client, p.mode, p.montant]); });
+        data.feePayments.forEach(function (p) { rows.push([p.date, "Entrée", "Frais pour tiers", p.categorie, p.client, p.mode, p.montant]); });
+        data.contributionPayments.forEach(function (p) { rows.push([p.date, "Entrée", "Contribution immobilière", "Versement libre", p.client, p.mode, p.montant]); });
+        data.treasuryMovements.forEach(function (m) { rows.push([m.date, m.type, m.categorie, m.libelle, m.beneficiaire, m.mode, m.montant]); });
+      } else if (type === "paiements") {
+        head = ["Référence", "Date", "Client", "Site", "Lot", "Mode", "Montant FCFA", "Note", "Statut"];
+        rows = data.paiements.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).map(function (x) { const p = parcel(x.parcelleId) || {}; return [x.ref, x.date, x.client, p.site, p.lot, x.mode, x.montant, x.note, x.annule ? "Annulé : " + (x.annuleMotif || "") : "Valide"]; });
+      } else {
+        head = ["Client", "Site", "Lot", "N°", "Date limite", "Montant FCFA", "Payé", "Reste", "Pénalité", "État"];
+        rows = data.echeances.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).map(function (x) { const p = parcel(x.parcelleId) || {}; return [x.client, p.site, p.lot, x.numero, x.date, x.montant, x.paye, Math.max(0, x.montant - x.paye), x.penalite || 0, x.etat]; });
+      }
+      const csv = "\ufeff" + [head].concat(rows).map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = "foncierpro-" + type + "-" + today() + ".csv"; a.click(); URL.revokeObjectURL(url);
+      toast("Export CSV téléchargé.");
+    }
+
+    function encName(n) { return encodeURIComponent(n).replace(/'/g, "%27"); }
+    function act(label, cls, fn) { const args = [].slice.call(arguments, 3).map(function (a) { return '"' + a + '"'; }).join(","); return "<button class='button small " + cls + "' onclick='" + fn + "(" + args + ")'>" + label + "</button>"; }
+    function slug(t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "x"; }
+    function natCmp(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true }); }
+    function structure() { const st = data.settings; if (!Array.isArray(st.domaines)) st.domaines = []; if (!Array.isArray(st.lots)) st.lots = []; return st; }
+    function lotLabel(l, num) { return l.nom === "Lot principal" ? String(num) : l.nom + "-" + num; }
+    function ensureStructure() {
+      const st = structure();
+      data.parcelles.forEach(function (p) {
+        let d = st.domaines.find(function (x) { return x.id === p.domaineId; }) || st.domaines.find(function (x) { return x.nom.toLowerCase() === String(p.site || "").toLowerCase(); });
+        if (!d) { d = { id: "dom-" + slug(p.site), nom: p.site || "Domaine sans nom", localisation: "" }; st.domaines.push(d); }
+        p.domaineId = d.id; p.site = d.nom;
+        let l = st.lots.find(function (x) { return x.id === p.lotId && x.domaineId === d.id; });
+        if (!l) {
+          const raw = String(p.lot || ""), k = raw.indexOf("-"), ln = k > 0 ? raw.slice(0, k).trim() : "Lot principal";
+          l = st.lots.find(function (x) { return x.domaineId === d.id && x.nom.toLowerCase() === ln.toLowerCase(); });
+          if (!l) { l = { id: "lg-" + slug(d.nom) + "-" + slug(ln), domaineId: d.id, nom: ln }; st.lots.push(l); }
+          p.lotId = l.id; p.numero = k > 0 ? raw.slice(k + 1).trim() : raw;
+        }
+        if (p.numero === undefined) p.numero = String(p.lot || "");
+      });
+    }
+    function domStats(list) {
+      const r = { t: list.length, d: 0, r: 0, v: 0, surf: 0, val: 0 };
+      list.forEach(function (p) { if (p.statut === "Disponible") { r.d++; r.surf += Number(p.superficie) || 0; r.val += Number(p.prix) || 0; } else if (p.statut === "Réservée") r.r++; else r.v++; });
+      return r;
+    }
+    function renderDomaines() {
+      const el = document.getElementById("domaines-list"); if (!el) return;
+      const st = structure();
+      el.innerHTML = st.domaines.length ? st.domaines.map(function (d) {
+        const ps = data.parcelles.filter(function (p) { return p.domaineId === d.id; }), z = domStats(ps);
+        const lots = st.lots.filter(function (l) { return l.domaineId === d.id; }).sort(function (a, b) { return natCmp(a.nom, b.nom); });
+        return "<article class='panel dom-card'><div class='dom-head'><div><h3>" + esc(d.nom) + "</h3><div class='sub'>" + esc(d.localisation || "Localisation non renseignée") + " · " + lots.length + " lot(s) · " + z.t + " parcelle(s)</div></div><div class='dom-actions'>" +
+          act("＋ Lot", "primary", "openLotModal", d.id, "") + act("Modifier", "", "openDomainModal", d.id) + (currentUser && currentRole !== "dg" ? "" : act("×", "icon", "deleteDomaine", d.id)) + "</div></div>" +
+          "<div class='dom-stats'><span><b>" + z.d + "</b> disponible(s)</span><span><b>" + z.r + "</b> réservée(s)</span><span><b>" + z.v + "</b> vendue(s)</span><span>Surface disponible : <b>" + z.surf + " m²</b></span><span>Valeur disponible : <b>" + money(z.val) + "</b></span></div>" +
+          (lots.length ? lots.map(function (l) {
+            const lp = ps.filter(function (p) { return p.lotId === l.id; }).sort(function (a, b) { return natCmp(a.numero, b.numero); }), q = domStats(lp);
+            return "<div class='lot-row'><div class='lot-head'><strong>Lot " + esc(l.nom) + "</strong><span class='sub'>" + q.d + " disponible(s) sur " + q.t + "</span>" +
+              act("＋ Parcelle", "quiet", "openParcelModal", "", d.id, l.id) + act("＋ Plusieurs", "", "openBulkModal", l.id) + act("Renommer", "", "openLotModal", d.id, l.id) + (currentUser && currentRole !== "dg" ? "" : act("×", "icon", "deleteLot", l.id)) + "</div><div class='chips'>" +
+              (lp.length ? lp.map(function (p) { return "<button class='chip " + (p.statut === "Disponible" ? "s-d" : p.statut === "Réservée" ? "s-r" : "s-v") + "' title='" + esc(p.statut + (p.client ? " · " + p.client : "")) + "' onclick='openParcelModal(\"" + p.id + "\")'>" + esc(p.lot) + " · " + esc(p.superficie) + " m²</button>"; }).join("") : "<span class='sub'>Aucune parcelle dans ce lot.</span>") + "</div></div>";
+          }).join("") : "<div class='sub'>Ce domaine n’a pas encore de lot. Ajoutez-en avec « ＋ Lot ».</div>") + "</article>";
+      }).join("") : "<div class='panel empty'><strong>Aucun domaine</strong>Créez un domaine, puis ajoutez ses lots et leurs parcelles.</div>";
+    }
+    function openDomainModal(id) {
+      const d = id ? structure().domaines.find(function (x) { return x.id === id; }) : null;
+      const body = "<div class='form-grid'>" + field("d-nom", "Nom du domaine *", "text", "required", d && d.nom) + field("d-loc", "Localisation", "text", "placeholder='Commune, quartier…'", d && d.localisation) +
+        (d ? "" : field("d-lots", "Lots à créer (séparés par des virgules)", "text", "placeholder='Ex. A, B, C'")) + "</div>";
+      openModal(d ? "Modifier le domaine" : "Nouveau domaine", body, function () {
+        const nom = document.getElementById("d-nom").value.trim(); if (!nom) return toast("Indiquez le nom du domaine.");
+        const st = structure();
+        if (st.domaines.some(function (x) { return x.id !== id && x.nom.toLowerCase() === nom.toLowerCase(); })) return toast("Ce domaine existe déjà.");
+        const loc = document.getElementById("d-loc").value.trim();
+        if (d) { d.nom = nom; d.localisation = loc; data.parcelles.forEach(function (p) { if (p.domaineId === d.id) p.site = nom; }); }
+        else {
+          const nd = { id: newId("dom"), nom: nom, localisation: loc }; st.domaines.push(nd);
+          document.getElementById("d-lots").value.split(",").map(function (t) { return t.trim(); }).filter(Boolean).forEach(function (n) { if (!st.lots.some(function (l) { return l.domaineId === nd.id && l.nom.toLowerCase() === n.toLowerCase(); })) st.lots.push({ id: newId("lg"), domaineId: nd.id, nom: n }); });
+        }
+        closeModal(); renderAll(); toast("Domaine enregistré.");
+      });
+    }
+    function openLotModal(domaineId, lotId) {
+      const st = structure(), l = lotId ? st.lots.find(function (x) { return x.id === lotId; }) : null;
+      openModal(l ? "Renommer le lot" : "Ajouter des lots", "<div class='form-grid'>" + field("l-nom", l ? "Nom du lot *" : "Nom(s) du lot * (séparés par des virgules)", "text", "required placeholder='Ex. A'", l && l.nom) + "</div>", function () {
+        const noms = document.getElementById("l-nom").value.split(",").map(function (t) { return t.trim(); }).filter(Boolean); if (!noms.length) return toast("Indiquez le nom du lot.");
+        const taken = function (n, ex) { return st.lots.some(function (x) { return x.domaineId === domaineId && x.id !== ex && x.nom.toLowerCase() === n.toLowerCase(); }); };
+        if (l) {
+          if (taken(noms[0], l.id)) return toast("Ce lot existe déjà dans ce domaine.");
+          l.nom = noms[0]; data.parcelles.forEach(function (p) { if (p.lotId === l.id) p.lot = lotLabel(l, p.numero); });
+        } else noms.forEach(function (n) { if (!taken(n, "")) st.lots.push({ id: newId("lg"), domaineId: domaineId, nom: n }); });
+        closeModal(); renderAll(); toast("Lot enregistré.");
+      });
+    }
+    function deleteDomaine(id) {
+      if (currentUser && currentRole !== "dg") return toast("Seul le compte DG peut supprimer un domaine.");
+      const st = structure(); if (data.parcelles.some(function (p) { return p.domaineId === id; })) return toast("Ce domaine contient des parcelles : supprimez-les d’abord.");
+      if (!confirm("Supprimer ce domaine et ses lots vides ?")) return;
+      st.domaines = st.domaines.filter(function (d) { return d.id !== id; }); st.lots = st.lots.filter(function (l) { return l.domaineId !== id; }); renderAll();
+    }
+    async function deleteLot(id) {
+      if (currentUser && currentRole !== "dg") return toast("Seul le compte DG peut supprimer un lot.");
+      const st = structure();
+      const lotItem = st.lots.find(function (l) { return l.id === id; });
+      if (!lotItem) return toast("Lot introuvable.");
+      const contained = data.parcelles.filter(function (p) { return p.lotId === id; });
+      const soldOrReserved = contained.filter(function (p) { return p.statut !== "Disponible" || Number(p.paye || 0) > 0; }).length;
+      const message = "Supprimer le lot " + lotItem.nom + " ?\n\n" +
+        contained.length + " parcelle(s) seront supprimées" +
+        (soldOrReserved ? ", dont " + soldOrReserved + " réservée(s), vendue(s) ou déjà payée(s)" : "") +
+        ". Les paiements, commissions et échéances associés seront également supprimés.\n\nCette action est irréversible.";
+      if (!confirm(message)) return;
+      if (contained.length) {
+        const ok = await removeParcelRecords(contained.map(function (p) { return p.id; }));
+        if (!ok) return;
+      }
+      st.lots = st.lots.filter(function (l) { return l.id !== id; });
+      renderAll();
+      toast("Lot et " + contained.length + " parcelle(s) supprimés.");
+    }
+    function openBulkModal(lotId) {
+      const st = structure(), l = st.lots.find(function (x) { return x.id === lotId; }); if (!l) return;
+      const d = st.domaines.find(function (x) { return x.id === l.domaineId; });
+      const nums = data.parcelles.filter(function (p) { return p.lotId === l.id; }).map(function (p) { return parseInt(p.numero, 10); }).filter(Number.isFinite);
+      const body = "<div class='form-grid'>" + field("b-count", "Nombre de parcelles *", "number", "required min='1' max='200'", "10") + field("b-start", "Premier numéro *", "number", "required min='0'", String((nums.length ? Math.max.apply(null, nums) : 0) + 1)) +
+        field("b-area", "Superficie de chaque parcelle (m²) *", "number", "required min='1'") + field("b-price", "Prix de chaque parcelle (FCFA) *", "number", "required min='1'") + "</div>";
+      openModal("Ajouter plusieurs parcelles · " + d.nom + " · Lot " + l.nom, body, function () {
+        const n = Number(document.getElementById("b-count").value), start = Number(document.getElementById("b-start").value), area = Number(document.getElementById("b-area").value), price = Number(document.getElementById("b-price").value);
+        if (!(n >= 1 && n <= 200) || !(area > 0) || !(price > 0) || !(start >= 0)) return toast("Complétez les champs obligatoires.");
+        let made = 0;
+        for (let i = 0; i < n; i++) {
+          const num = String(start + i);
+          if (data.parcelles.some(function (p) { return p.lotId === l.id && String(p.numero).toLowerCase() === num.toLowerCase(); })) continue;
+          data.parcelles.push({ id: newId("lot"), domaineId: d.id, site: d.nom, lotId: l.id, numero: num, lot: lotLabel(l, num), superficie: area, prix: price, statut: "Disponible", client: "", telephone: "", piece: "", email: "", adresse: "", lat: 12 + Math.random() * 76, lng: 12 + Math.random() * 76, agentId: "", paye: 0 }); made++;
+        }
+        closeModal(); renderAll(); toast(made + " parcelle(s) ajoutée(s).");
+      });
+    }
+    function fillLots(selected) {
+      const d = document.getElementById("f-domaine").value, sel = document.getElementById("f-lotg");
+      sel.innerHTML = structure().lots.filter(function (l) { return l.domaineId === d; }).map(function (l) { return "<option value='" + esc(l.id) + "'" + (l.id === selected ? " selected" : "") + ">" + esc(l.nom) + "</option>"; }).join("") || "<option value=''>— créez d’abord un lot —</option>";
+    }
+    function renameClient(oldName, newName, parcelId) {
+      data.paiements.forEach(function (x) { if (x.client === oldName && (!parcelId || x.parcelleId === parcelId)) x.client = newName; });
+      data.echeances.forEach(function (x) { if (x.client === oldName && (!parcelId || x.parcelleId === parcelId)) x.client = newName; });
+    }
+    function setStatus(p) { p.statut = p.client ? (Number(p.paye || 0) >= Number(p.prix || 0) ? "Vendue" : "Réservée") : "Disponible"; }
+    function openParcelModal(parcelId, domaineId, lotId) {
+      if (currentRole === "caissiere") return toast("Les caissières ne peuvent pas modifier les parcelles.");
+      const st = structure(), p = parcelId ? parcel(parcelId) : null;
+      if (!st.domaines.length) { toast("Créez d’abord un domaine."); showView("domaines"); return; }
+      const dSel = p ? p.domaineId : (domaineId || st.domaines[0].id);
+      const body = "<div class='form-grid'><div class='field'><label for='f-domaine'>Domaine *</label><select id='f-domaine' onchange='fillLots()'>" + st.domaines.map(function (d) { return "<option value='" + esc(d.id) + "'" + (d.id === dSel ? " selected" : "") + ">" + esc(d.nom) + "</option>"; }).join("") + "</select></div>" +
+        "<div class='field'><label for='f-lotg'>Lot *</label><select id='f-lotg'></select></div>" +
+        field("f-num", "Numéro de la parcelle *", "text", "required placeholder='Ex. 12'", p && p.numero) + field("f-area", "Superficie (m²) *", "number", "required min='1'", p && p.superficie) + field("f-price", "Prix total (FCFA) *", "number", "required min='1'", p && p.prix) +
+        "<div class='field'><label for='f-agent'>Agent commercial</label><select id='f-agent'><option value=''>Aucun agent</option>" + data.agents.map(function (a) { return "<option value='" + esc(a.id) + "'" + (p && p.agentId === a.id ? " selected" : "") + ">" + esc(a.nom) + "</option>"; }).join("") + "</select></div>" +
+        field("f-lat", "Position verticale (plan, 0-100)", "number", "min='0' max='100'", p && Math.round(p.lat)) + field("f-lng", "Position horizontale (plan, 0-100)", "number", "min='0' max='100'", p && Math.round(p.lng)) +
+        "<div class='field full'><label>Informations foncières complémentaires</label></div>" +
+        field("f-tf", "Titre foncier / numéro TF", "text", "placeholder='Référence du titre foncier'", p && p.titreFoncier) +
+        field("f-cadastre", "Référence cadastrale", "text", "placeholder='Référence cadastrale'", p && p.referenceCadastrale) +
+        field("f-owner", "Propriétaire / vendeur initial", "text", "placeholder='Nom du propriétaire'", p && p.proprietaireInitial) +
+        field("f-nature", "Nature du terrain", "text", "placeholder='Habitation, commercial, agricole…'", p && p.natureTerrain) +
+        field("f-legal", "Situation juridique", "text", "placeholder='Titre foncier, convention, attestation…'", p && p.situationJuridique) +
+        field("f-bornage", "Bornage / limites", "text", "placeholder='Références ou informations de bornage'", p && p.bornage) +
+        field("f-acquisition", "Date d’acquisition", "date", "", p && p.dateAcquisition) +
+        "<div class='field full'><label for='f-notes'>Description / observations</label><textarea id='f-notes' placeholder='Précisions sur la parcelle, accès, servitudes, documents disponibles…'>" + esc(p && p.observations || "") + "</textarea></div>" +
+        (p ? "<div class='notice field full'>Client de la parcelle (laisser vide si aucun). Le nom modifié est répercuté sur les paiements et échéances de cette parcelle.</div>" + field("c-name", "Nom du client", "text", "", p.client) + field("c-phone", "Téléphone", "tel", "", p.telephone) + field("c-piece", "Pièce d’identité", "text", "", p.piece) + field("c-email", "E-mail", "email", "", p.email) + field("c-addr", "Adresse / quartier", "text", "", p.adresse) : "") + "</div>";
+      openModal(p ? "Modifier la parcelle " + p.lot : "Ajouter une parcelle", body, function () {
+        const d = st.domaines.find(function (x) { return x.id === document.getElementById("f-domaine").value; }), l = st.lots.find(function (x) { return x.id === document.getElementById("f-lotg").value; });
+        const num = document.getElementById("f-num").value.trim(), area = Number(document.getElementById("f-area").value), price = Number(document.getElementById("f-price").value);
+        if (!d || !l || !num || !(area > 0) || !(price > 0)) return toast("Complétez les champs obligatoires (domaine, lot, numéro, surface, prix).");
+        if (data.parcelles.some(function (x) { return (!p || x.id !== p.id) && x.lotId === l.id && String(x.numero).toLowerCase() === num.toLowerCase(); })) return toast("Ce numéro existe déjà dans ce lot.");
+        if (p && price < Number(p.paye || 0)) return toast("Le prix ne peut pas être inférieur au montant déjà versé.");
+        const t = p || { id: newId("lot"), client: "", telephone: "", piece: "", email: "", adresse: "", paye: 0, statut: "Disponible", lat: 12 + Math.random() * 76, lng: 12 + Math.random() * 76 };
+        const lat = document.getElementById("f-lat").value, lng = document.getElementById("f-lng").value;
+        Object.assign(t, {
+          domaineId: d.id, site: d.nom, lotId: l.id, numero: num, lot: lotLabel(l, num),
+          superficie: area, prix: price, agentId: document.getElementById("f-agent").value,
+          titreFoncier: document.getElementById("f-tf").value.trim(),
+          referenceCadastrale: document.getElementById("f-cadastre").value.trim(),
+          proprietaireInitial: document.getElementById("f-owner").value.trim(),
+          natureTerrain: document.getElementById("f-nature").value.trim(),
+          situationJuridique: document.getElementById("f-legal").value.trim(),
+          bornage: document.getElementById("f-bornage").value.trim(),
+          dateAcquisition: document.getElementById("f-acquisition").value,
+          observations: document.getElementById("f-notes").value.trim()
+        });
+        if (lat !== "") t.lat = Number(lat); if (lng !== "") t.lng = Number(lng);
+        if (p) {
+          const name = document.getElementById("c-name").value.trim();
+          if (!name && p.client && Number(p.paye || 0) > 0) return toast("Impossible de retirer le client d’une parcelle déjà payée.");
+          if (name && p.client && name !== p.client) renameClient(p.client, name, p.id);
+          t.client = name; t.telephone = name ? document.getElementById("c-phone").value.trim() : ""; t.piece = name ? document.getElementById("c-piece").value.trim() : ""; t.email = name ? document.getElementById("c-email").value.trim() : ""; t.adresse = name ? document.getElementById("c-addr").value.trim() : "";
+        } else data.parcelles.push(t);
+        setStatus(t); closeModal(); renderAll(); toast(p ? "Parcelle modifiée." : "Parcelle ajoutée.");
+      });
+      fillLots(p ? p.lotId : lotId);
+    }
+    function openClientEditModal(enc) {
+      const old = decodeURIComponent(enc), ps = data.parcelles.filter(function (p) { return p.client === old; }); if (!ps.length) return toast("Client introuvable.");
+      const f = ps[0];
+      const body = "<div class='notice'>Les modifications s’appliquent aux " + ps.length + " parcelle(s) de ce client, ainsi qu’à ses paiements et échéances.</div><div class='form-grid'>" + field("e-name", "Nom complet *", "text", "required", old) + field("e-phone", "Téléphone", "tel", "", f.telephone) + field("e-piece", "Pièce d’identité", "text", "", f.piece) + field("e-email", "E-mail", "email", "", f.email) + field("e-addr", "Adresse / quartier", "text", "", f.adresse) + "</div>";
+      openModal("Modifier le client · " + old, body, function () {
+        const name = document.getElementById("e-name").value.trim(); if (!name) return toast("Le nom est obligatoire.");
+        if (name !== old && data.parcelles.some(function (p) { return p.client === name; }) && !confirm("Un client nommé « " + name + " » existe déjà. Fusionner les deux fiches ?")) return;
+        if (name !== old) renameClient(old, name);
+        ps.forEach(function (p) { p.client = name; p.telephone = document.getElementById("e-phone").value.trim(); p.piece = document.getElementById("e-piece").value.trim(); p.email = document.getElementById("e-email").value.trim(); p.adresse = document.getElementById("e-addr").value.trim(); });
+        closeModal(); renderAll(); toast("Client mis à jour.");
+      });
+    }
+    function newId(prefix) { return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
+    function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    function today() { return ymd(new Date()); }
+    function addMonths(str, i) { const a = str.split("-").map(Number); const t = new Date(a[0], a[1] - 1 + i, 1); const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return new Date(t.getFullYear(), t.getMonth(), Math.min(a[2], last)); }
+    function nextMonth() { const date = new Date(); date.setMonth(date.getMonth() + 1); date.setDate(1); return ymd(date); }
+    function nextReceiptRef() {
+      const year = new Date().getFullYear();
+      let max = 0;
+      data.paiements.forEach(function (p) { const m = String(p.ref).match(/^REC-(\d{4})-(\d+)$/); if (m && Number(m[1]) === year) max = Math.max(max, Number(m[2])); });
+      return "REC-" + year + "-" + String(max + 1).padStart(4, "0");
+    }
+    function setPrint(title, content) {
+      const company = data.settings.company || { name: "FoncierPro", logo: "" };
+      const logo = company.logo ? "<img src='" + esc(company.logo) + "' alt='Logo de " + esc(company.name || "la société") + "'>" : "";
+      document.getElementById("print-area").innerHTML = "<div class='print-brand'>" + logo + "<strong>" + esc(company.name || "FoncierPro") + "</strong></div><h1>" + title + "</h1><div class='print-meta'>Généré le " + new Date().toLocaleString("fr-FR") + "</div>" + content;
+      window.print();
+    }
+    function printReceipt(id) {
+      const pay = data.paiements.find(function (item) { return item.id === id; });
+      if (!pay) return;
+      const p = parcel(pay.parcelleId);
+      setPrint("Reçu de paiement", "<p><strong>Référence :</strong> " + esc(pay.ref) + "<br><strong>Date :</strong> " + fmtDate(pay.date) + "<br><strong>Client :</strong> " + esc(pay.client) + "<br><strong>Parcelle :</strong> " + esc(p ? p.site + " · " + p.lot : "—") + "<br><strong>Mode :</strong> " + esc(pay.mode) + "<br><strong>Objet :</strong> " + esc(pay.note) + "</p><h2>Montant reçu : " + money(pay.montant) + "</h2><p>Solde restant après versement : " + money(p ? remaining(p) : 0) + "</p><p style='margin-top:60px'>Signature et cachet</p>");
+    }
+    function printContributionReceipt(id) {
+      const pay = data.contributionPayments.find(function (x) { return x.id === id; }); if (!pay) return;
+      const c = data.contributions.find(function (x) { return x.id === pay.contributionId; });
+      const total = data.contributionPayments.filter(function (x) { return x.contributionId === pay.contributionId; }).reduce(function (a, x) { return a + Number(x.montant || 0); }, 0);
+      setPrint("Reçu de contribution immobilière", "<p><strong>Référence :</strong> " + esc(pay.ref) + "<br><strong>Date :</strong> " + fmtDate(pay.date) + "<br><strong>Contributeur :</strong> " + esc(pay.client) + "<br><strong>Mode :</strong> " + esc(pay.mode) + "<br><strong>Objet :</strong> " + esc(pay.note || "Versement libre") + "</p><h2>Montant reçu : " + money(pay.montant) + "</h2><p>Total cumulé sur le compte : " + money(total) + "</p><p>Ce reçu constate une contribution et ne constitue pas une vente ou une attribution de parcelle.</p><p style='margin-top:60px'>Signature et cachet</p>");
+    }
+    function printConvention(id) {
+      const p = parcel(id); if (!p) return;
+      const a = agent(p.agentId);
+      const payments = data.paiements.filter(function (pay) { return pay.parcelleId === p.id; }).sort(function (x, y) { return x.date.localeCompare(y.date); });
+      const rows = payments.map(function (pay) { return "<tr><td>" + fmtDate(pay.date) + "</td><td>" + esc(pay.ref) + "</td><td>" + money(pay.montant) + "</td></tr>"; }).join("");
+      setPrint("Convention de vente de parcelle", "<p><strong>Référence :</strong> " + esc(p.conventionRef || "À attribuer") + " · <strong>Date :</strong> " + fmtDate(p.conventionDate || today()) + "</p><p>Entre le vendeur / lotisseur et l’acquéreur ci-dessous, il est établi le présent document récapitulatif de réservation ou de vente.</p><table><tbody><tr><th>Client</th><td>" + esc(p.client || "À renseigner") + "</td></tr><tr><th>Téléphone</th><td>" + esc(p.telephone || "—") + "</td></tr><tr><th>E-mail</th><td>" + esc(p.email || "—") + "</td></tr><tr><th>Pièce d’identité</th><td>" + esc(p.piece || "—") + "</td></tr><tr><th>Adresse</th><td>" + esc(p.adresse || "—") + "</td></tr><tr><th>Domaine</th><td>" + esc(p.site) + "</td></tr><tr><th>Lot / superficie</th><td>" + esc(p.lot) + " · " + esc(p.superficie) + " m²</td></tr><tr><th>Prix convenu</th><td>" + money(p.prix) + "</td></tr><tr><th>Montant versé</th><td>" + money(p.paye) + "</td></tr><tr><th>Reste à payer</th><td>" + money(remaining(p)) + "</td></tr><tr><th>Agent</th><td>" + esc(a ? a.nom : "Vente directe") + "</td></tr></tbody></table><h2>Historique des versements</h2><table><thead><tr><th>Date</th><th>Référence</th><th>Montant</th></tr></thead><tbody>" + (rows || "<tr><td colspan='3'>Aucun versement</td></tr>") + "</tbody></table><p>Le présent récapitulatif doit être relu, complété si nécessaire, puis signé par les parties. Il ne remplace pas les formalités et conseils juridiques applicables à la transaction.</p><div style='display:flex;justify-content:space-between;margin-top:65px'><span>Signature de l’acquéreur</span><span>Signature du vendeur</span></div>");
+    }
+    function printReport(type) {
+      if (type === "parcelles") {
+        const rows = data.parcelles.map(function (p) { return "<tr><td>" + esc(p.site) + "</td><td>" + esc(p.lot) + "</td><td>" + esc(p.superficie) + " m²</td><td>" + money(p.prix) + "</td><td>" + money(p.paye) + "</td><td>" + money(remaining(p)) + "</td><td>" + esc(p.statut) + "</td><td>" + esc(p.client || "—") + "</td></tr>"; }).join("");
+        setPrint("État du stock parcellaire", "<table><thead><tr><th>Site</th><th>Lot</th><th>Surface</th><th>Prix</th><th>Payé</th><th>Reste</th><th>Statut</th><th>Client</th></tr></thead><tbody>" + rows + "</tbody></table>");
+      } else if (type === "paiements") {
+        const rows = data.paiements.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).map(function (pay) { const p = parcel(pay.parcelleId); return "<tr><td>" + fmtDate(pay.date) + "</td><td>" + esc(pay.ref) + "</td><td>" + esc(pay.client) + "</td><td>" + esc(p ? p.site + " · " + p.lot : "—") + "</td><td>" + esc(pay.mode) + "</td><td>" + money(pay.montant) + "</td><td>" + esc(pay.note || "") + "</td></tr>"; }).join("");
+        setPrint("Journal des paiements", "<table><thead><tr><th>Date</th><th>Reçu</th><th>Client</th><th>Parcelle</th><th>Mode</th><th>Montant</th><th>Objet</th></tr></thead><tbody>" + rows + "</tbody></table>");
+      } else if (type === "echeances") {
+        const rows = data.echeances.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).map(function (e) { const p = parcel(e.parcelleId); return "<tr><td>" + esc(e.client) + "</td><td>" + esc(p ? p.site + " · " + p.lot : "—") + "</td><td>#" + esc(e.numero) + "</td><td>" + fmtDate(e.date) + "</td><td>" + money(e.montant) + "</td><td>" + money(e.paye) + "</td><td>" + money(Math.max(0, Number(e.montant) - Number(e.paye))) + "</td><td>" + money(e.penalite || 0) + "</td><td>" + esc(e.etat || "") + "</td></tr>"; }).join("");
+        setPrint("État des échéances et retards", "<table><thead><tr><th>Client</th><th>Parcelle</th><th>N°</th><th>Date</th><th>Prévu</th><th>Payé</th><th>Reste</th><th>Pénalité</th><th>État</th></tr></thead><tbody>" + rows + "</tbody></table>");
+      } else if (type === "frais") {
+        const rows = data.frais.map(function (f) { const p = parcel(f.parcelleId); return "<tr><td>" + esc(f.categorie) + "</td><td>" + esc(f.client) + "</td><td>" + esc(p ? p.lot : "—") + "</td><td>" + money(f.montant) + "</td><td>" + money(f.montantPaye || 0) + "</td><td>" + money(Math.max(0, f.montant - (f.montantPaye || 0))) + "</td><td>" + feeStatus(f) + "</td></tr>"; }).join("");
+        setPrint("État des frais et prestations", "<table><thead><tr><th>Catégorie</th><th>Client</th><th>Parcelle</th><th>Prévu</th><th>Payé</th><th>Reste</th><th>État</th></tr></thead><tbody>" + rows + "</tbody></table>");
+      } else if (type === "contributions") {
+        const rows = data.contributions.map(function (c) { const total = data.contributionPayments.filter(function (p) { return p.contributionId === c.id; }).reduce(function (a,p) { return a + Number(p.montant || 0); }, 0); return "<tr><td>" + esc(c.nom) + "</td><td>" + esc(c.frequence) + "</td><td>" + money(total) + "</td><td>" + (c.objectif ? money(c.objectif) : "Libre") + "</td></tr>"; }).join("");
+        setPrint("Contributions immobilières", "<table><thead><tr><th>Contributeur</th><th>Fréquence</th><th>Total versé</th><th>Objectif</th></tr></thead><tbody>" + rows + "</tbody></table>");
+      } else if (type === "tresorerie") {
+        const rows = data.treasuryMovements.map(function (m) { return "<tr><td>" + fmtDate(m.date) + "</td><td>" + esc(m.type) + "</td><td>" + esc(m.categorie) + "</td><td>" + esc(m.libelle) + "</td><td>" + money(m.montant) + "</td></tr>"; }).join("");
+        setPrint("Journal de trésorerie – opérations manuelles", "<table><thead><tr><th>Date</th><th>Type</th><th>Catégorie</th><th>Libellé</th><th>Montant</th></tr></thead><tbody>" + rows + "</tbody></table>");
+      } else if (type === "commissions") {
+        const rows = data.commissions.map(function (c) { const a = agent(c.agentId), p = parcel(c.parcelleId); return "<tr><td>" + fmtDate(c.date) + "</td><td>" + esc(a ? a.nom : "—") + "</td><td>" + esc(p ? p.lot : "—") + "</td><td>" + money(c.base) + "</td><td>" + c.taux + "%</td><td>" + money(c.montant) + "</td><td>" + esc(c.statut) + "</td></tr>"; }).join("");
+        setPrint("Rapport des commissions", "<table><thead><tr><th>Date</th><th>Agent</th><th>Lot</th><th>Base</th><th>Taux</th><th>Commission</th><th>Statut</th></tr></thead><tbody>" + rows + "</tbody></table>");
+      }
+    }
+    function exportBackup() {
+      const payload = { product: "FoncierPro Local", version: 2, exportedAt: new Date().toISOString(), data: data };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a"); link.href = url; link.download = "foncierpro-sauvegarde-" + today() + ".json"; link.click(); URL.revokeObjectURL(url);
+      toast("Sauvegarde JSON téléchargée.");
+    }
+    function importBackup(event) {
+      if (currentUser) {
+        event.target.value = "";
+        return toast("Déconnectez-vous de l’espace partagé avant de restaurer une sauvegarde locale.");
+      }
+      const file = event.target.files && event.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const parsed = JSON.parse(reader.result), incoming = parsed.data || parsed;
+          if (!Array.isArray(incoming.parcelles) || !Array.isArray(incoming.paiements) || !Array.isArray(incoming.agents)) throw new Error("Format invalide");
+          data = { ...clone(defaults), ...incoming, settings: { ...defaults.settings, ...(incoming.settings || {}) } };
+          persist(); renderAll(); toast("Sauvegarde restaurée.");
+        } catch (error) { toast("Ce fichier ne ressemble pas à une sauvegarde FoncierPro valide."); }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+    function resetData() {
+      if (currentUser) return toast("Déconnectez-vous avant de réinitialiser les données locales. Cela ne supprimera pas l’espace partagé.");
+      if (!confirm("Effacer toutes les données locales et revenir aux exemples de démonstration ? Pensez à exporter une sauvegarde avant.")) return;
+      data = clone(defaults); persist(); renderAll(); toast("Les données de démonstration sont restaurées.");
+    }
+    document.getElementById("auth-form").addEventListener("submit", loginCloud);
+    async function initialize() {
+      renderAll();
+      setSyncStatus("Enregistrement local actif", "local");
+      renderCloudSettings();
+      if (!cloudConfig) { currentRole = "local"; currentMemberName = "Mode local (sans authentification)"; return; }
+      if (!initializeCloudClient()) {
+        setSyncStatus("Supabase indisponible", "local");
+        return;
+      }
+      setSyncStatus("Connexion requise", "local");
+      await loadLoginDirectory();
+      const sessionResult = await supabaseClient.auth.getSession();
+      const session = sessionResult.data && sessionResult.data.session;
+      if (session) {
+        currentUser = session.user;
+        document.getElementById("auth-gate").classList.remove("open");
+        await openSharedWorkspace();
+      } else {
+        document.getElementById("auth-gate").classList.add("open");
+      }
+    }
+    initialize();
+  </script>
+</body>
+</html>
